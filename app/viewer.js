@@ -19,15 +19,17 @@ async function init() {
     if (!response.ok) throw new Error("Study unavailable");
     state.study = await response.json();
     $("studySummary").textContent = `${state.study.series.length} sequences · ${state.study.imageCount.toLocaleString()} images, opened on this computer`;
-    $("reviewLink").hidden = !state.study.reviewAvailable;
+    $("modeNav").hidden = !state.study.reviewAvailable;
+    const first = state.study.series.find(series => series.id === state.study.defaultSeries) ?? state.study.series[0];
+    state.openGroups = new Set([groupOf(first).key]);
     renderSeries();
     await selectSeries(state.study.defaultSeries);
   } catch (error) {
     $("loading").hidden = true;
     $("imageError").hidden = false;
-    $("imageError").querySelector("strong").textContent = "The study could not be opened.";
-    $("imageError").querySelector("p").textContent = "Reload the page and choose the study folder again.";
-    $("retryButton").textContent = "Reload viewer";
+    $("imageError").querySelector("strong").textContent = "We couldn’t read this study.";
+    $("imageError").querySelector("p").textContent = "Your files were never uploaded and nothing on your computer was changed. Go back and choose the study folder again.";
+    $("retryButton").textContent = "Choose the folder again";
     setStatus("Unable to open study");
   }
 }
@@ -42,6 +44,11 @@ const GROUPS = [
   {name: "Other", key: "other", categories: ["Other"], note: "Sequences this viewer could not classify. Their scanner names are shown."},
 ];
 const groupOf = series => GROUPS.find(g => g.categories.includes(series.category)) ?? GROUPS.at(-1);
+
+function setGroupOpen(section, head, open) {
+  section.classList.toggle("collapsed", !open);
+  head.setAttribute("aria-expanded", String(open));
+}
 
 function renderSeries() {
   if (!state.study) return;
@@ -95,7 +102,24 @@ function renderSeries() {
     section.setAttribute("role", "group");
     const heading = document.createElement("h3");
     heading.id = `group-${GROUPS.indexOf(group)}`;
-    heading.textContent = group.name;
+    const head = document.createElement("button");
+    head.type = "button";
+    head.className = "group-head";
+    const headName = document.createElement("span");
+    headName.textContent = group.name;
+    const headCount = document.createElement("span");
+    headCount.className = "group-count";
+    headCount.textContent = sections.get(group).length;
+    head.append(headName, headCount);
+    heading.append(head);
+    // Only the group being viewed starts open; a search opens every group that matches.
+    const open = Boolean(term) || state.openGroups.has(group.key) || sections.get(group).some(b => b.dataset.id === state.series?.id);
+    setGroupOpen(section, head, open);
+    head.addEventListener("click", () => {
+      const next = section.classList.contains("collapsed");
+      setGroupOpen(section, head, next);
+      next ? state.openGroups.add(group.key) : state.openGroups.delete(group.key);
+    });
     const note = document.createElement("p");
     note.textContent = group.note;
     section.setAttribute("aria-labelledby", heading.id);
@@ -153,7 +177,11 @@ async function selectSeries(id) {
     card.classList.toggle("selected", selected);
     card.setAttribute("aria-pressed", String(selected));
     // On phones the list is a horizontal strip; keep the chosen sequence in view.
-    if (selected) card.scrollIntoView({block: "nearest", inline: "nearest"});
+    if (selected) {
+      const section = card.closest(".series-group");
+      if (section?.classList.contains("collapsed")) setGroupOpen(section, section.querySelector(".group-head"), true);
+      card.scrollIntoView({block: "nearest", inline: "nearest"});
+    }
   }
   await showFrame();
 }
@@ -350,9 +378,34 @@ function phaseTip() {
 $("prevPhase").addEventListener("click", () => { stepPhase(-1); phaseTip(); });
 $("nextPhase").addEventListener("click", () => { stepPhase(1); phaseTip(); });
 
+function setPanel(open) {
+  $("sidePanel").hidden = !open;
+  $("panelButton").setAttribute("aria-expanded", String(open));
+}
+$("panelButton").addEventListener("click", () => setPanel($("sidePanel").hidden));
+$("closePanel").addEventListener("click", () => { setPanel(false); $("panelButton").focus(); });
+
+$("sidebarToggle").addEventListener("click", () => {
+  const collapsed = document.body.classList.toggle("sidebar-collapsed");
+  $("sidebarToggle").setAttribute("aria-expanded", String(!collapsed));
+  const label = collapsed ? "Show sequence list" : "Hide sequence list";
+  $("sidebarToggle").setAttribute("aria-label", label);
+  $("sidebarToggle").title = label;
+});
+
+// First-run hint: shown until dismissed once on this device.
+const startSeen = () => { try { return localStorage.getItem("mri.start") === "1"; } catch { return false; } };
+$("startCard").hidden = startSeen();
+$("startDismiss").addEventListener("click", () => {
+  $("startCard").hidden = true;
+  try { localStorage.setItem("mri.start", "1"); } catch {}
+  stage.focus();
+});
+
 function applyTechnical() {
   document.body.classList.toggle("technical", state.technical);
   $("detailsButton").setAttribute("aria-pressed", String(state.technical));
+  setPanel(state.technical);
   if (!state.technical && state.signalEnabled) { state.signalEnabled = false; updateSignalUI(); drawImage(); }
 }
 $("detailsButton").addEventListener("click", () => {
@@ -431,7 +484,7 @@ for(const kind of ["brightness","contrast"]) $(kind).addEventListener("input",ev
   state[kind]=Number(event.target.value);$(`${kind}Value`).value=state[kind]>0 ? `+${state[kind]}` : state[kind];drawImage();
 });
 $("autoButton").addEventListener("click",()=>{if(!state.pixels)return;resetAppearance();state.window=pixelRange(state.pixels);drawImage();});
-$("retryButton").addEventListener("click",()=>state.study ? showFrame() : location.reload());
+$("retryButton").addEventListener("click",()=>state.study ? showFrame() : window.top.location.assign("./"));
 $("helpButton").addEventListener("click",()=>{stopPlayback();$("helpDialog").showModal();});
 $("closeHelp").addEventListener("click",()=>$("helpDialog").close());
 $("helpDialog").addEventListener("click",event=>{if(event.target===$("helpDialog")){const r=event.target.getBoundingClientRect();if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)event.target.close();}});

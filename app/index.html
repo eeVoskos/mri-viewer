@@ -3,15 +3,16 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#11171b"><link rel="icon" href="data:,">
+  <meta name="theme-color" content="#11171b"><link rel="icon" href="data:,"><script src="theme.js"></script>
   <title>MRI viewer · Open a study</title>
   <link rel="stylesheet" href="viewer.css">
   <link rel="stylesheet" href="shell.css">
+  <link rel="stylesheet" href="theme.css">
   <script src="shell.js" defer></script>
 </head>
 <body>
   <div id="openScreen" class="open-screen">
-    <header class="app-header"><div class="brand"><span class="brand-icon" aria-hidden="true">◉</span><strong>MRI<span class="brand-light"> / viewer</span></strong></div><span class="local-badge"><span></span>Runs in this browser</span></header>
+    <header class="app-header"><div class="header-left"><div class="brand"><svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><rect x="4" y="4" width="24" height="24" rx="7"/><circle cx="16" cy="16" r="6"/></svg><strong>MRI<span class="brand-light"> / viewer</span></strong></div></div><div class="header-actions"><span class="status-chip"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="4" y="9" width="12" height="8" rx="2"/><path d="M7 9V6.5a3 3 0 0 1 6 0V9"/></svg>Runs in this browser</span><span class="header-divider" aria-hidden="true"></span><button id="themeToggle" class="icon-button" type="button" aria-pressed="false" aria-label="Switch to light theme" title="Switch to light theme"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path class="fill" d="M10 3a7 7 0 0 1 0 14z"/></svg></button></div></header>
     <main class="open-main">
       <h1>Choose the folder with your MRI files.</h1>
       <p class="open-lead">Your files are read by this browser tab and never leave your computer. Nothing is uploaded or sent anywhere.</p>
@@ -29,13 +30,13 @@
           <ul>
           <li><strong>DICOM files</strong> (DICOM Part 10, with the standard <code>DICM</code> header), with any file extension. Pixel data must be uncompressed or JPEG 2000.</li>
           <li><strong>Image browser:</strong> works with any study: grayscale and 8-bit color series, single- or multi-frame.</li>
-          <li><strong>Expert review</strong> (experimental quantitative workspace for breast DCE-MRI) also needs:
+          <li><strong>Analysis</strong> (experimental quantitative workspace for breast DCE-MRI) also needs:
             <ul>
               <li>three or more original dynamic T1 acquisitions sharing one series description containing <code>dynaviews</code>, on the same slice grid;</li>
               <li>an ADC map whose description ends in <code>_adc</code>;</li>
               <li>a water-sensitive T2 series whose description starts with <code>t2_</code> and ends in <code>_w</code>.</li>
             </ul>
-            These names follow one scanner vendor's protocol. For other studies the Expert review link is not shown.</li>
+            These names follow one scanner vendor's protocol. For other studies the Analysis tab is not shown.</li>
           </ul>
         </details>
         <p class="format-note">This is a personal browsing tool, not a certified diagnostic viewer. It does not interpret findings. A radiologist must interpret your study.</p>

@@ -34,14 +34,14 @@ Choose the **whole study folder**. It usually contains a `DICOMDIR` file and fol
 - Grayscale (8/16-bit, rescale slope/intercept applied, MONOCHROME1 inverted for display) and 8-bit RGB.
 - Single-frame and multi-frame images.
 
-The **expert review** (the quantitative workspace) additionally needs:
+The **analysis** workspace (the quantitative view) additionally needs:
 
 - three or more original (`ImageType` contains `ORIGINAL`) dynamic T1 acquisitions sharing one series description that contains `dynaviews` (not `test`), on identical slice grids;
 - an ADC map whose series description ends in `_adc`;
 - a water-sensitive T2 series whose description starts with `t2_` and ends in `_w`;
 - for candidate suggestions, at least four dynamic phases on an axial LPS grid.
 
-These names follow one vendor's breast protocol. For other studies the viewer hides the Expert review link; they open in the image browser only.
+These names follow one vendor's breast protocol. For other studies the viewer hides the Analysis tab; they open in the image viewer only.
 
 ## Image browser
 
@@ -55,7 +55,7 @@ The **experimental brightness highlight** colors pixels at or above the selected
 
 Orientation letters come from DICOM patient direction vectors. Pixel spacing preserves the physical aspect ratio. Exported images may contain identifying information already present in the image.
 
-## Expert review (quantitative workspace)
+## Analysis (quantitative workspace)
 
 Four panes show the reference acquisition, a selected dynamic phase with an optional signal-change map, linked ADC, and linked water-sensitive T2. Everything is processed in the browser. Preparation decodes every volume and runs motion correction, which can take a few minutes and needs a few GB of memory for a typical study. It is repeated each time you open the study.
 
@@ -96,7 +96,7 @@ The thresholds have **not** been optimized or validated against radiologist anno
 app/                 the whole static site
   index.html         folder picker; owns the engine worker
   viewer.html/.js    image browser (loads in an iframe)
-  review.html/.js    expert review, the quantitative workspace (loads in an iframe)
+  review.html/.js    analysis, the quantitative workspace (loads in an iframe)
   api.js             routes the pages' /api/* requests to the engine
   engine/            Web Worker: DICOM reading, study grouping, review maths, candidates, registration
   _headers           security headers for Cloudflare

@@ -3,20 +3,21 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#11171b"><link rel="icon" href="data:,">
+  <meta name="theme-color" content="#11171b"><link rel="icon" href="data:,"><script src="theme.js"></script>
   <title>MRI · Personal image viewer</title>
   <link rel="stylesheet" href="viewer.css">
+  <link rel="stylesheet" href="theme.css">
   <script src="api.js"></script>
   <script src="viewer.js" defer></script>
 </head>
 <body>
   <header class="app-header">
-    <div class="brand"><span class="brand-icon" aria-hidden="true">◉</span><strong>MRI<span class="brand-light"> / viewer</span></strong><span class="header-divider"></span><span class="study-label">Local study</span></div>
-    <div class="header-actions"><a id="openAnother" href="./" target="_top" class="text-button">Open another folder</a><a id="reviewLink" href="review.html" class="review-link" hidden>Expert review <span class="experimental-label">Experimental</span></a><span class="local-badge"><span></span>Runs in this browser</span><button id="helpButton" class="icon-button" aria-label="Help and keyboard shortcuts" title="Help and keyboard shortcuts">?</button></div>
+    <div class="header-left"><div class="brand"><svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><rect x="4" y="4" width="24" height="24" rx="7"/><circle cx="16" cy="16" r="6"/></svg><strong>MRI<span class="brand-light"> / viewer</span></strong></div><nav id="modeNav" class="mode-nav" aria-label="Workspace" hidden><a href="viewer.html" aria-current="page"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2.5" y="3.5" width="15" height="13" rx="2.5"/><circle cx="7.5" cy="8" r="1.4"/><path d="M3 14.5l4.5-4 3.5 3 2.5-2 3.5 3"/></svg>Images</a><a id="reviewLink" href="review.html"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 3.5v13h14"/><path d="M6.5 12.5l3-4 3 2.5 3.5-5"/></svg>Analysis <span class="tag">Experimental</span></a></nav></div>
+    <div class="header-actions"><span class="status-chip"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="4" y="9" width="12" height="8" rx="2"/><path d="M7 9V6.5a3 3 0 0 1 6 0V9"/></svg>Runs in this browser</span><span class="header-divider" aria-hidden="true"></span><a id="openAnother" href="./" target="_top" class="text-button">Open another folder</a><button id="themeToggle" class="icon-button" type="button" aria-pressed="false" aria-label="Switch to light theme" title="Switch to light theme"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path class="fill" d="M10 3a7 7 0 0 1 0 14z"/></svg></button><button id="helpButton" class="icon-button" aria-label="Help and keyboard shortcuts" title="Help and keyboard shortcuts">?</button></div>
   </header>
 
   <div class="workspace">
-    <aside class="sidebar" aria-label="MRI sequences">
+    <aside id="sidebar" class="sidebar" aria-label="MRI sequences">
       <div class="sidebar-heading"><h1>Sequences</h1><p id="studySummary">Reading your images…</p></div>
       <label class="search-box"><span aria-hidden="true">⌕</span><input type="search" id="search" placeholder="Find a sequence…" aria-label="Search sequences"><kbd>/</kbd></label>
       
@@ -25,10 +26,15 @@
     </aside>
 
     <main class="main">
-      <section class="viewer-heading"><div><h2 id="sequenceTitle">Opening your study…</h2><div class="sequence-subtitle"><span id="sequencePlane"></span><span class="dot technical-only">·</span><span id="sequenceDimensions" class="technical-only">DICOM study</span></div><div id="phaseNav" class="phase-nav" hidden><button id="prevPhase" class="subtle-button" type="button" title="Previous phase ([)">← Previous phase</button><button id="nextPhase" class="subtle-button" type="button" title="Next phase (])">Next phase →</button><span id="phaseTip" class="phase-tip" hidden>Tip: <kbd>[</kbd> and <kbd>]</kbd> do this from the keyboard, staying on the same image.</span></div></div><div class="heading-buttons"><button id="saveButton" class="text-button" disabled><span aria-hidden="true">↓</span> Save image</button><button id="fullscreenButton" class="icon-button" aria-label="Toggle fullscreen" title="Toggle fullscreen">⛶</button></div></section>
+      <section class="viewer-heading"><div class="heading-main"><button id="sidebarToggle" class="icon-button" type="button" aria-expanded="true" aria-controls="sidebar" aria-label="Hide sequence list" title="Hide sequence list"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2.5" y="3.5" width="15" height="13" rx="2"/><path d="M8 3.5v13"/></svg></button><div><h2 id="sequenceTitle">Opening your study…</h2><div class="sequence-subtitle"><span id="sequencePlane"></span><span class="dot technical-only">·</span><span id="sequenceDimensions" class="technical-only">DICOM study</span></div><div id="phaseNav" class="phase-nav" hidden><button id="prevPhase" class="subtle-button" type="button" title="Previous phase ([)">← Previous phase</button><button id="nextPhase" class="subtle-button" type="button" title="Next phase (])">Next phase →</button><span id="phaseTip" class="phase-tip" hidden>Tip: <kbd>[</kbd> and <kbd>]</kbd> do this from the keyboard, staying on the same image.</span></div></div></div><div class="heading-buttons"><button id="saveButton" class="text-button" disabled><span aria-hidden="true">↓</span> Save image</button><button id="fullscreenButton" class="icon-button" aria-label="Toggle fullscreen" title="Toggle fullscreen">⛶</button></div></section>
 
-      <div class="image-toolbar" role="toolbar" aria-label="Image controls"><div class="tool-group"><button id="zoomOut" class="tool-button" aria-label="Zoom out" title="Zoom out (−)">−</button><output id="zoomValue">100%</output><button id="zoomIn" class="tool-button" aria-label="Zoom in" title="Zoom in (+)">+</button><button id="fitButton" class="tool-button wide" title="Fit image to view">Fit</button></div><div class="tool-group"><button id="detailsButton" class="tool-button wide" aria-pressed="false" title="Show window, spacing and other technical information">Technical<span class="wide-only"> details</span></button><button id="invertButton" class="tool-button wide" aria-pressed="false" title="Invert grayscale">◐ <span>Invert</span></button><button id="resetButton" class="tool-button wide" title="Reset view (R)">↺ <span>Reset</span></button></div></div>
 
+
+
+
+      <div class="viewer-body">
+    <div class="stage-col">
+      <div id="startCard" class="start-card" role="region" aria-label="Getting started" hidden><p><strong>Start here.</strong> Scroll or press ← → to move through the images. Each one is a thin slice through the body. The letters on the edges show direction: R and L are your right and left, A is the front and P the back. This is not a diagnosis.</p><button id="startDismiss" class="text-button" type="button">Got it</button></div>
       <section id="imageStage" class="image-stage" aria-label="MRI image. Scroll to change slice. Drag to pan when zoomed." tabindex="0">
         <div class="image-overlay overlay-top-left"><span class="view-chip" id="viewChip">MRI</span><span id="imageNumber">Preparing study</span><span id="signalBadge" class="signal-badge" hidden>Brightness highlight · not a finding</span></div>
         <div class="image-overlay overlay-top-right" id="seriesNumber"></div>
@@ -39,15 +45,20 @@
         <div class="image-overlay overlay-bottom-left"><span class="diagnosis-note">Not for diagnosis</span><span id="imageSpacing" class="technical-only"></span><span id="windowInfo" class="technical-only"></span></div>
         <div class="image-overlay overlay-bottom-right"><span class="scroll-hint">↕ Scroll to browse</span></div>
       </section>
-
+      <div class="dock">
       <section class="slice-controls" aria-label="Slice navigation"><div class="slice-top"><div><span class="slice-label-word">Image</span><strong id="sliceLabel">— <span>/ —</span></strong></div><div class="playback"><button id="previousButton" class="icon-button" aria-label="Previous image" title="Previous image (←)">‹</button><button id="playButton" class="play-button" aria-label="Play sequence" aria-pressed="false" title="Play / pause (Space)"><span id="playIcon">▶</span></button><button id="nextButton" class="icon-button" aria-label="Next image" title="Next image (→)">›</button><select id="playSpeed" aria-label="Playback speed"><option value="2">2 fps</option><option value="5" selected>5 fps</option><option value="10">10 fps</option></select></div></div><input id="sliceSlider" type="range" min="1" max="1" value="1" aria-label="Image in this sequence"></section>
-
+      <div class="image-toolbar" role="toolbar" aria-label="Image controls"><div class="tool-group"><button id="zoomOut" class="tool-button" aria-label="Zoom out" title="Zoom out (−)">−</button><output id="zoomValue">100%</output><button id="zoomIn" class="tool-button" aria-label="Zoom in" title="Zoom in (+)">+</button><button id="fitButton" class="tool-button wide" title="Fit image to view">Fit</button></div><div class="tool-group"><button id="panelButton" class="tool-button wide" type="button" aria-expanded="false" aria-controls="sidePanel">Adjust</button><button id="detailsButton" class="tool-button wide" aria-pressed="false" title="Show window, spacing and other technical information">Technical<span class="wide-only"> details</span></button><button id="invertButton" class="tool-button wide" aria-pressed="false" title="Invert grayscale">◐ <span>Invert</span></button><button id="resetButton" class="tool-button wide" title="Reset view (R)">↺ <span>Reset</span></button></div></div>
+      </div>
+    </div>
+    <aside id="sidePanel" class="side-panel" aria-label="Image adjustments and details" hidden><div class="panel-head"><strong>Adjust and details</strong><button id="closePanel" class="icon-button" type="button" aria-label="Close panel">×</button></div>
       <section class="adjustments" aria-label="Image adjustments"><div class="adjustment-intro"><strong>Image appearance</strong><span id="appearanceNote">Adjust for comfortable viewing</span></div><label class="adjustment-slider"><span>Brightness <output id="brightnessValue">0</output></span><input id="brightness" type="range" min="-100" max="100" value="0" aria-label="Brightness"></label><label class="adjustment-slider"><span>Contrast <output id="contrastValue">0</output></span><input id="contrast" type="range" min="-100" max="100" value="0" aria-label="Contrast"></label><div class="appearance-buttons"><button id="autoButton" class="text-button">Auto</button><button id="originalButton" class="subtle-button">Original</button></div></section>
       <section class="signal-panel technical-only" aria-label="Experimental brightness highlight">
         <div class="signal-top"><div><div class="signal-title"><span class="signal-dot" aria-hidden="true"></span><strong>Brightness highlight</strong><span class="experimental-label">Experimental</span></div><p id="signalDescription">Colors the brightest pixels in this image. Healthy tissue is often the brightest, so this does not find problems.</p></div><button id="signalToggle" class="text-button" aria-pressed="false" disabled>Highlight brightest pixels</button></div>
         <div id="signalSettings" class="signal-settings" hidden><label for="signalThreshold">Highlighted: <output id="signalThresholdValue">brightest 2%</output></label><input id="signalThreshold" type="range" min="90" max="99.9" step="0.1" value="98" aria-label="Share of brightest pixels to highlight"><div class="signal-scale"><span>More · brightest 10%</span><span>Fewer · brightest 0.1%</span></div><p id="signalStats" class="signal-stats" role="status"></p><p class="signal-warning">This is a brightness filter, not a medical assessment. Healthy tissue and image artifacts are often highlighted, and areas without color can still contain abnormalities. Only a radiologist can interpret your study.</p></div>
       </section>
-      <footer class="main-footer"><span id="status" role="status" aria-live="polite">Loading local study</span><span>Personal viewing · Not for diagnosis</span></footer>
+    </aside>
+      </div>
+      <footer class="main-footer"><span id="status" role="status" aria-live="polite">Loading local study</span></footer>
     </main>
   </div>
 
