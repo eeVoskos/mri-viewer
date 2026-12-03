@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import {world, index, linkedPlane, regionStats, measurementsCsv, resampleRigid, registrationQc, mutualInformation, buildVolume} from "../app/engine/quantitative.js";
 import {componentCandidates, suggestCandidates, validateSettings} from "../app/engine/candidates.js";
 import {percentile, edt2d, label3d, gaussian2d} from "../app/engine/ndimage.js";
+import {buildStudy} from "../app/engine/study.js";
 
 const geometry = ({shape = [8, 12, 16], spacing = [1, 1, 2], origin = [0, 0, 0], direction = [[1, 0, 0], [0, 1, 0], [0, 0, 1]], thickness} = {}) =>
   ({shape, spacing, origin, direction, thickness: thickness ?? spacing[2]});
@@ -163,4 +164,18 @@ test("uniform ADC cannot support a relative comparison", async () => {
 
 test("candidate settings reject NaN and unsupported ranges", () => {
   for (const p of [[NaN, 35, 0.72, 10], [50, 0, 0.72, 10], [50, 35, 1, 10], [50, 35, 0.72, 0]]) assert.throws(() => validateSettings(...p));
+});
+
+test("repeated contrast series get plain, numbered titles", () => {
+  const record = (n, description) => ({uid: `u${n}`, seriesNumber: n, description, samples: 1, instance: 1, path: `f${n}`, frames: 1, rows: 2, columns: 2,
+    center: 0, width: 0, spacing: [1, 1], orientation: [], position: [], thickness: 1});
+  const [study] = buildStudy([record(30, "fl3d_dynaViews_tra"), record(10, "fl3d_dynaViews_tra"), record(20, "fl3d_dynaViews_tra_SUB"), record(5, "t2_tse_tra_W")], 4, 0);
+  assert.deepEqual(study.series.map(s => s.title), ["T2 · Water", "Contrast · phase 1 of 2", "Subtraction", "Contrast · phase 2 of 2"]);
+});
+
+test("repeated titles are told apart by plane, then by number", () => {
+  const record = (n, description, orientation) => ({uid: `u${n}`, seriesNumber: n, description, samples: 1, instance: 1, path: `f${n}`, frames: 1, rows: 2, columns: 2,
+    center: 0, width: 0, spacing: [1, 1], orientation, position: [], thickness: 1});
+  const [study] = buildStudy([record(1, "t1_high_res_tra", []), record(2, "t1_high_res_cor", []), record(3, "x_mip_sag", []), record(4, "x_mip_sag", [])], 4, 0);
+  assert.deepEqual(study.series.map(s => s.title), ["T1 · High resolution · axial", "T1 · High resolution · coronal", "Subtraction · Projection · 1 of 2", "Subtraction · Projection · 2 of 2"]);
 });

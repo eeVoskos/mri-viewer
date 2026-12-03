@@ -21,6 +21,7 @@ export async function open(entries, progress) {
     progress(Math.min(entries.length, i + 24), entries.length, records.length);
   }
   [study, sources] = buildStudy(records, records.length + nonImage, nonImage);
+  study.reviewAvailable = reviewAvailable();
   return {series: study.series.length, images: study.imageCount};
 }
 
@@ -98,7 +99,8 @@ async function sha(text) {
   return [...new Uint8Array(digest)].map(b => b.toString(16).padStart(2, "0")).join("");
 }
 
-async function prepare() {
+// Series the expert review needs, chosen by one vendor's breast DCE naming (see README).
+function reviewInputs() {
   const families = new Map(), links = {};
   for (const series of study.series) {
     if (series.color) continue;
@@ -110,6 +112,15 @@ async function prepare() {
     if (name.endsWith("_adc")) links.adc = records;
     if (name.startsWith("t2_") && name.endsWith("_w")) links.t2 = records;
   }
+  return {families, links};
+}
+function reviewAvailable() {
+  try { const {families, links} = reviewInputs(); return Boolean(links.adc && links.t2 && [...families.values()].some(f => f.length >= 3)); }
+  catch { return false; }
+}
+
+async function prepare() {
+  const {families, links} = reviewInputs();
   if (!families.size || !links.adc || !links.t2) throw new ValueError("A dynamic T1 family, ADC map, and water-sensitive T2 series are required");
   const selected = [...families.values()].reduce((best, f) => f.length > best.length ? f : best).sort((a, b) => a[0] - b[0]);
   if (selected.length < 3) throw new ValueError("At least three matching dynamic acquisitions are required");

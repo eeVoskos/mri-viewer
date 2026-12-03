@@ -20,16 +20,22 @@ worker.onmessage = ({data}) => {
     const resolve = pending.get(data.id); pending.delete(data.id);
     resolve(new Response(data.body, {status: data.status, headers: data.headers}));
   } else if (data.type === "progress") {
-    status(`Reading files… ${data.done.toLocaleString()} of ${data.total.toLocaleString()} · ${data.images.toLocaleString()} DICOM images found`);
+    $("openProgress").hidden = false;
+    $("openProgress").value = data.done / data.total;
+    // "Nothing uploaded" is true by construction: files go to a local worker, and the CSP allows no other origin.
+    status(`Reading files… ${data.done.toLocaleString()} of ${data.total.toLocaleString()} · ${data.images.toLocaleString()} images found · nothing uploaded`);
   } else if (data.type === "opened") {
     $("openScreen").hidden = true;
     $("workspace").hidden = false;
     $("workspace").src = "viewer.html";
   } else if (data.type === "error") {
+    $("openProgress").hidden = true;
     status(data.message, true);
     $("openFolder").disabled = false;
   }
 };
+// Keep the tab title in step with the page shown in the workspace.
+$("workspace").addEventListener("load", () => { document.title = $("workspace").contentDocument?.title || document.title; });
 worker.onerror = () => status("The viewer engine could not start. Reload the page and try again.", true);
 
 // DICOMDIR is an index of the study, not an image, and hidden files are OS metadata.
@@ -59,7 +65,9 @@ $("openFolder").addEventListener("click", async () => {
     status("Listing files…");
     openEntries(await collect(directory, "", []));
   } catch (error) {
-    if (error.name !== "AbortError") status(`Could not read that folder: ${error.message}`, true);
+    if (error.name === "AbortError") return;
+    status(error.name === "NotAllowedError" ? "The browser was not allowed to read that folder. Choose it again and allow access."
+      : "That folder could not be read. Check that it is still connected, then try again or choose another folder.", true);
   }
 });
 $("folderInput").addEventListener("change", () => {

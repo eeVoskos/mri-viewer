@@ -1,10 +1,11 @@
 "use strict";
 
 const $ = id => document.getElementById(id);
-const state = {study:null, series:null, index:0, filter:"all", zoom:1, panX:0, panY:0,
+const state = {study:null, series:null, index:0, zoom:1, panX:0, panY:0,
   brightness:0, contrast:0, invert:false, window:null, pixels:null, playing:false,
   timer:null, request:0, cache:new Map(), pending:new Map(), wheel:0,
-  signalEnabled:false, signalPercentile:98, sortedPixels:null};
+  signalEnabled:false, signalPercentile:98, sortedPixels:null, showMaps:false,
+  technical:(() => { try { return localStorage.getItem("mri.technical") === "1"; } catch { return false; } })()};
 const canvas = $("imageCanvas");
 const ctx = canvas.getContext("2d", {alpha:false});
 const stage = $("imageStage");
@@ -17,8 +18,8 @@ async function init() {
     const response = await fetch("/api/study");
     if (!response.ok) throw new Error("Study unavailable");
     state.study = await response.json();
-    $("sequenceCount").textContent = state.study.series.length;
-    $("studySummary").textContent = `${state.study.imageCount.toLocaleString()} images · ${state.study.series.length} sequences`;
+    $("studySummary").textContent = `${state.study.series.length} sequences · ${state.study.imageCount.toLocaleString()} images, opened on this computer`;
+    $("reviewLink").hidden = !state.study.reviewAvailable;
     renderSeries();
     await selectSeries(state.study.defaultSeries);
   } catch (error) {
@@ -31,14 +32,25 @@ async function init() {
   }
 }
 
+// Plain-language groups for the sequence list; categories come from engine/study.js.
+const GROUPS = [
+  {name: "Overview", key: "overview", categories: ["Reference"], note: "Positioning scans and pictures saved by the scanner team."},
+  {name: "Anatomy", key: "anatomy", categories: ["T1", "T2"], note: "Images of the tissue structure. On T2 images, fluid appears bright."},
+  {name: "Contrast series", key: "contrast", categories: ["Dynamic"], note: "T1 images repeated over a few minutes, usually while a contrast agent is given. The test run is a short timing check. Subtractions show what changed."},
+  {name: "Diffusion", key: "diffusion", categories: ["Diffusion"], note: "Images sensitive to how freely water moves in tissue. The ADC map is calculated from them."},
+  {name: "Computed maps", key: "maps", categories: ["Maps", "Projection"], note: "Summary images the scanner calculated from the contrast series."},
+  {name: "Other", key: "other", categories: ["Other"], note: "Sequences this viewer could not classify. Their scanner names are shown."},
+];
+const groupOf = series => GROUPS.find(g => g.categories.includes(series.category)) ?? GROUPS.at(-1);
+
 function renderSeries() {
   if (!state.study) return;
   const term = $("search").value.trim().toLowerCase();
   const list = $("seriesList");
   list.replaceChildren();
+  const sections = new Map();
   for (const series of state.study.series) {
-    const matchesFilter = state.filter === "all" || series.category === state.filter || (state.filter === "T1" && series.category === "Dynamic");
-    if (!matchesFilter || !`${series.title} ${series.description} ${series.plane} ${series.category} ${series.number}`.toLowerCase().includes(term)) continue;
+    if (!`${series.title} ${series.description} ${series.plane} ${groupOf(series).name} ${series.number}`.toLowerCase().includes(term)) continue;
     const button = document.createElement("button");
     button.type = "button";
     button.className = "series-card" + (state.series?.id === series.id ? " selected" : "");
@@ -58,14 +70,47 @@ function renderSeries() {
     title.textContent = series.title;
     const meta = document.createElement("span");
     meta.className = "series-meta";
+    meta.textContent = `${series.plane} · ${series.frames.length} ${series.frames.length === 1 ? "image" : "images"}`;
     const number = document.createElement("span");
-    number.className = "series-no";
-    number.textContent = `#${series.number}`;
-    meta.append(number, `${series.plane} · ${series.frames.length} img`);
-    copy.append(title, meta);
+    number.className = "technical-only";
+    number.textContent = ` · Series ${series.number}`;
+    meta.append(number);
+    const original = document.createElement("span");
+    original.className = "series-original technical-only";
+    original.textContent = series.description;
+    copy.append(title, original, meta);
     button.append(thumb, copy);
     button.addEventListener("click", () => selectSeries(series.id));
-    list.append(button);
+    const group = groupOf(series);
+    if (!sections.has(group)) sections.set(group, []);
+    sections.get(group).push(button);
+  }
+  for (const group of GROUPS) {
+    if (!sections.has(group)) continue;
+    // Computed maps are derived images most patients do not need; keep them one click away.
+    const collapsible = group.name === "Computed maps" && !term && !sections.get(group).some(b => b.dataset.id === state.series?.id);
+    const section = document.createElement("div");
+    section.className = "series-group";
+    section.dataset.group = group.key;
+    section.setAttribute("role", "group");
+    const heading = document.createElement("h3");
+    heading.id = `group-${GROUPS.indexOf(group)}`;
+    heading.textContent = group.name;
+    const note = document.createElement("p");
+    note.textContent = group.note;
+    section.setAttribute("aria-labelledby", heading.id);
+    // Keep each kind together (all phases, then all subtractions); the sort is stable, so series order breaks ties.
+    const cards = sections.get(group).sort((a, b) => a.querySelector("strong").textContent.localeCompare(b.querySelector("strong").textContent, undefined, {numeric: true}));
+    if (collapsible) {
+      const toggle = document.createElement("button");
+      toggle.type = "button";
+      toggle.className = "group-toggle";
+      toggle.setAttribute("aria-expanded", String(state.showMaps));
+      toggle.textContent = state.showMaps ? "Hide computed maps" : `Show computed maps (${cards.length})`;
+      toggle.addEventListener("click", () => { state.showMaps = !state.showMaps; renderSeries(); });
+      section.append(heading, note, toggle, ...(state.showMaps ? cards : []));
+    } else section.append(heading, note, ...cards);
+    list.append(section);
   }
   if (!list.children.length) {
     const empty = document.createElement("p");
@@ -77,28 +122,38 @@ function renderSeries() {
 
 async function selectSeries(id) {
   stopPlayback();
+  const previous = state.series;
   state.series = state.study.series.find(series => series.id === id);
-  state.index = Math.floor(state.series.frames.length / 2);
-  resetAppearance();
-  resetTransform();
+  // Same grid (e.g. contrast phases): keep the image, zoom and brightness so the two can be compared.
+  const sameGrid = previous && previous.frames.length === state.series.frames.length && previous.plane === state.series.plane && previous.color === state.series.color;
+  if (!sameGrid) {
+    state.index = Math.floor(state.series.frames.length / 2);
+    resetAppearance();
+    resetTransform();
+  }
+  updatePhaseNav();
   // Each sequence starts with an unaltered view; enabling the overlay is explicit.
   state.signalEnabled=false;
   updateSignalUI();
   $("sequenceTitle").textContent = state.series.title;
   $("sequenceTitle").title = state.series.description;
-  $("sequenceCategory").textContent = `${state.series.category.toUpperCase()} / SEQUENCE ${state.series.number}`;
-  $("sequencePlane").textContent = state.series.plane;
-  $("viewChip").textContent = state.series.color ? "COLOR IMAGE" : state.series.plane.toUpperCase();
+  const groupLabel = document.createElement("span");
+  groupLabel.className = "group-label";
+  groupLabel.dataset.group = groupOf(state.series).key;
+  groupLabel.textContent = groupOf(state.series).name;
+  $("sequencePlane").replaceChildren(groupLabel, ` · Series ${state.series.number} · ${state.series.plane}`);
+  $("viewChip").textContent = state.series.color ? "Color image" : state.series.plane;
   $("seriesNumber").textContent = `Series ${state.series.number}`;
   $("sliceSlider").max = state.series.frames.length;
-  $("sliceEnd").textContent = `Image ${state.series.frames.length}`;
   for (const id of ["brightness", "contrast", "invertButton", "autoButton", "originalButton"]) $(id).disabled = state.series.color;
   $("appearanceNote").textContent = state.series.color ? "Original colors preserved" : "Adjust for comfortable viewing";
-  $("signalDescription").textContent = state.series.color ? "Available for grayscale sequences. Color maps keep their original colors." : "Explore the brightest pixels in each grayscale image.";
+  $("signalDescription").textContent = state.series.color ? "Available for grayscale sequences. Color maps keep their original colors." : "Colors the brightest pixels in this image. Healthy tissue is often the brightest, so this does not find problems.";
   for (const card of $("seriesList").querySelectorAll(".series-card")) {
     const selected = card.dataset.id === id;
     card.classList.toggle("selected", selected);
     card.setAttribute("aria-pressed", String(selected));
+    // On phones the list is a horizontal strip; keep the chosen sequence in view.
+    if (selected) card.scrollIntoView({block: "nearest", inline: "nearest"});
   }
   await showFrame();
 }
@@ -115,7 +170,7 @@ async function fetchFrame(series, index) {
   if (state.pending.has(key)) return state.pending.get(key);
   const promise = (async () => {
     const response = await fetch(`/api/frame/${key}`);
-    if (!response.ok) throw new Error("Image unavailable");
+    if (!response.ok) throw new Error((await response.json().catch(() => ({}))).error || "This image could not be decoded.");
     const buffer = await response.arrayBuffer();
     const frame = series.frames[index];
     const expected = frame.rows * frame.columns * (series.color ? 3 : 4);
@@ -154,7 +209,8 @@ async function showFrame() {
     $("loading").hidden = true;
     $("saveButton").disabled = false;
     canvas.style.opacity = "1";
-    setStatus(`${series.frames.length} images in this sequence · ${state.study.nonImageFiles} non-image report files excluded`);
+    const hidden = state.study.nonImageFiles;
+    setStatus(`${series.title}: ${series.frames.length} images` + (hidden ? ` · ${hidden} ${hidden === 1 ? "file" : "files"} in the folder ${hidden === 1 ? "has" : "have"} no images (such as structured reports) and can’t be shown here` : ""));
     for (const nearby of [index+1, index-1]) {
       if (nearby >= 0 && nearby < series.frames.length) fetchFrame(series, nearby).catch(() => {});
     }
@@ -163,7 +219,8 @@ async function showFrame() {
     stopPlayback();
     $("loading").hidden = true;
     $("imageError").hidden = false;
-    setStatus("Image unavailable · Choose another slice or retry");
+    $("imageError").querySelector("p").textContent = `${error.message} Choose another image or try again.`;
+    setStatus("This image could not be shown");
   }
 }
 
@@ -176,6 +233,7 @@ function updateSliceUI() {
   $("sliceSlider").value = state.index + 1;
   $("sliceSlider").setAttribute("aria-valuetext", `Image ${state.index+1} of ${state.series.frames.length}`);
   $("imageNumber").textContent = `Image ${state.index+1} of ${state.series.frames.length}`;
+  canvas.setAttribute("aria-label", `${state.series.title}, image ${state.index+1} of ${state.series.frames.length}`);
   $("previousButton").disabled = state.index === 0;
   $("nextButton").disabled = state.index === state.series.frames.length-1;
   $("playButton").disabled = state.series.frames.length < 2;
@@ -230,16 +288,16 @@ function drawImage() {
       if (state.invert) value = 255-value;
       rgba[j]=rgba[j+1]=rgba[j+2]=value;rgba[j+3]=255;
       if(signal!==null && pixels[i]>=signal.threshold && signal.max>signal.min){
-        // Fixed translucent amber preserves the underlying grayscale detail.
-        rgba[j]=value*.52+255*.48;
-        rgba[j+1]=value*.52+180*.48;
-        rgba[j+2]=value*.52+60*.48;
+        // Fixed translucent cool tint keeps the grayscale detail and avoids alarm colors.
+        rgba[j]=value*.55+156*.45;
+        rgba[j+1]=value*.55+192*.45;
+        rgba[j+2]=value*.55+222*.45;
         highlighted++;
       }
     }
     $("windowInfo").textContent = `W ${Math.round(width)} · L ${Math.round(center)}${state.invert ? " · Inverted" : ""}`;
     if(signal){
-      $("signalStats").textContent=signal.max>signal.min ? `${(100*highlighted/pixels.length).toFixed(2)}% of pixels highlighted · Raw intensity ≥ ${Number(signal.threshold.toPrecision(5))} · Recalculated per slice` : "This image has uniform intensity; no pixels highlighted.";
+      $("signalStats").textContent=signal.max>signal.min ? `${(100*highlighted/pixels.length).toFixed(2)}% of pixels colored (brightness ≥ ${Number(signal.threshold.toPrecision(5))}). Recalculated for each image.` : "Every pixel in this image has the same brightness, so nothing is highlighted.";
     }
   }
   ctx.putImageData(image, 0, 0);
@@ -267,6 +325,43 @@ function resetAppearance() {
   $("brightnessValue").value="0";$("contrastValue").value="0";
   $("invertButton").setAttribute("aria-pressed","false");
 }
+$("openAnother").addEventListener("click", event => { event.preventDefault(); $("leaveDialog").showModal(); });
+$("stayButton").addEventListener("click", () => $("leaveDialog").close());
+
+// Contrast phases and subtractions are numbered "… N of M" by the engine; step between them in place.
+function phaseSibling(delta) {
+  const match = state.series?.title.match(/^(Contrast · phase|Subtraction) (\d+) of (\d+)$/);
+  if (!match) return null;
+  return state.study.series.find(s => s.title === `${match[1]} ${Number(match[2]) + delta} of ${match[3]}`) ?? null;
+}
+function updatePhaseNav() {
+  const previous = phaseSibling(-1), next = phaseSibling(1);
+  $("phaseNav").hidden = !previous && !next;
+  $("prevPhase").disabled = !previous;
+  $("nextPhase").disabled = !next;
+}
+function stepPhase(delta) { const target = phaseSibling(delta); if (target) selectSeries(target.id); }
+// The first button use reveals the keyboard shortcut once; it never shows again on this device.
+function phaseTip() {
+  if (!matchMedia("(pointer: fine)").matches) return;
+  try { if (localStorage.getItem("mri.phaseTip")) return; localStorage.setItem("mri.phaseTip", "1"); } catch { return; }
+  $("phaseTip").hidden = false;
+}
+$("prevPhase").addEventListener("click", () => { stepPhase(-1); phaseTip(); });
+$("nextPhase").addEventListener("click", () => { stepPhase(1); phaseTip(); });
+
+function applyTechnical() {
+  document.body.classList.toggle("technical", state.technical);
+  $("detailsButton").setAttribute("aria-pressed", String(state.technical));
+  if (!state.technical && state.signalEnabled) { state.signalEnabled = false; updateSignalUI(); drawImage(); }
+}
+$("detailsButton").addEventListener("click", () => {
+  state.technical = !state.technical;
+  try { localStorage.setItem("mri.technical", state.technical ? "1" : "0"); } catch {}
+  applyTechnical();
+});
+applyTechnical();
+
 function reset() {resetAppearance();resetTransform();state.signalEnabled=false;updateSignalUI();drawImage();}
 
 function signalCutoff(){
@@ -278,7 +373,7 @@ function signalCutoff(){
 }
 function updateSignalUI(){
   $("signalToggle").setAttribute("aria-pressed",String(state.signalEnabled));
-  $("signalToggle").textContent=state.signalEnabled ? "Hide overlay" : "Show overlay";
+  $("signalToggle").textContent=state.signalEnabled ? "Turn off highlight" : "Highlight brightest pixels";
   $("signalSettings").hidden=!state.signalEnabled;
   $("signalBadge").hidden=!state.signalEnabled;
 }
@@ -288,7 +383,7 @@ $("signalToggle").addEventListener("click",()=>{
 });
 $("signalThreshold").addEventListener("input",event=>{
   state.signalPercentile=Number(event.target.value);
-  $("signalThresholdValue").value=String(state.signalPercentile);
+  $("signalThresholdValue").value=`brightest ${Number((100-state.signalPercentile).toFixed(1))}%`;
   drawImage();
 });
 async function moveTo(index, manual=true) {
@@ -322,13 +417,6 @@ function togglePlayback() {
 }
 
 $("search").addEventListener("input",renderSeries);
-for(const filter of document.querySelectorAll(".filter")) filter.addEventListener("click",()=>{
-  state.filter=filter.dataset.filter;
-  for(const button of document.querySelectorAll(".filter")){
-    button.classList.toggle("active",button===filter);button.setAttribute("aria-pressed",String(button===filter));
-  }
-  renderSeries();
-});
 $("sliceSlider").addEventListener("input",event=>moveTo(Number(event.target.value)-1));
 $("previousButton").addEventListener("click",()=>moveTo(state.index-1));
 $("nextButton").addEventListener("click",()=>moveTo(state.index+1));
@@ -364,14 +452,15 @@ $("saveButton").addEventListener("click",()=>{
   exportContext.drawImage(canvas,0,0,output.width,imageHeight);
   if(state.signalEnabled){
     exportContext.fillStyle="#172025";exportContext.fillRect(0,imageHeight,output.width,40);
-    exportContext.fillStyle="#efc184";exportContext.font="10px sans-serif";
-    exportContext.fillText("EXPERIMENTAL INTENSITY OVERLAY",8,imageHeight+15);
-    exportContext.fillStyle="#e0e6e9";exportContext.fillText("Brightness filter only. Not a diagnostic finding.",8,imageHeight+30);
+    exportContext.fillStyle="#c4d9ea";exportContext.font="10px sans-serif";
+    exportContext.fillText("EXPERIMENTAL BRIGHTNESS HIGHLIGHT",8,imageHeight+15);
+    exportContext.fillStyle="#e0e6e9";exportContext.fillText("Brightest pixels colored. Not a diagnostic finding.",8,imageHeight+30);
   }
   output.toBlob(blob=>{
     if(!blob)return;
     const link=document.createElement("a");link.href=URL.createObjectURL(blob);
-    link.download=`MRI-series-${state.series.number}-${state.series.color ? "color-" : ""}${state.signalEnabled ? "intensity-overlay-" : ""}image-${state.index+1}.png`;
+    const name=state.series.title.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
+    link.download=`MRI-${name}-series-${state.series.number}-${state.signalEnabled ? "brightness-highlight-" : ""}image-${state.index+1}.png`;
     link.click();setTimeout(()=>URL.revokeObjectURL(link.href),5000);
   },"image/png");
 });
@@ -384,26 +473,32 @@ stage.addEventListener("wheel",event=>{
 },{passive:false});
 let drag=null;
 stage.addEventListener("pointerdown",event=>{
-  if(event.button!==0)return;
+  if(event.button!==0||drag)return;
   stage.focus();
-  drag={x:event.clientX,y:event.clientY,px:state.panX,py:state.panY};
+  drag={id:event.pointerId,x:event.clientX,y:event.clientY,px:state.panX,py:state.panY};
   stage.setPointerCapture(event.pointerId);
   if(state.zoom>1)stage.classList.add("dragging");
 });
 stage.addEventListener("pointermove",event=>{
-  if(!drag||state.zoom<=1)return;
+  if(!drag||event.pointerId!==drag.id||state.zoom<=1)return;
   state.panX=drag.px+event.clientX-drag.x;state.panY=drag.py+event.clientY-drag.y;fitCanvas();
 });
 function endDrag(event){
-  if(drag&&state.zoom<=1&&Math.abs(event.clientY-drag.y)>35)moveTo(state.index+(event.clientY<drag.y?1:-1));
+  if(!drag||event.pointerId!==drag.id)return;
+  if(state.zoom<=1&&Math.abs(event.clientY-drag.y)>35)moveTo(state.index+(event.clientY<drag.y?1:-1));
   drag=null;stage.classList.remove("dragging");
 }
 stage.addEventListener("pointerup",endDrag);
-stage.addEventListener("pointercancel",()=>{drag=null;stage.classList.remove("dragging");});
+const cancelDrag=()=>{drag=null;stage.classList.remove("dragging");};
+stage.addEventListener("pointercancel",cancelDrag);
+stage.addEventListener("lostpointercapture",cancelDrag);
+window.addEventListener("blur",cancelDrag);
 document.addEventListener("keydown",event=>{
-  if(event.ctrlKey||event.metaKey||event.altKey||document.querySelector("dialog[open]")||["INPUT","SELECT","TEXTAREA","BUTTON"].includes(event.target.tagName))return;
+  if(event.ctrlKey||event.metaKey||event.altKey||document.querySelector("dialog[open]")||["INPUT","SELECT","TEXTAREA"].includes(event.target.tagName))return;
   const key=event.key.toLowerCase();
-  const actions={"arrowright":()=>moveTo(state.index+1),"arrowdown":()=>moveTo(state.index+1),"arrowleft":()=>moveTo(state.index-1),"arrowup":()=>moveTo(state.index-1),"home":()=>moveTo(0),"end":()=>moveTo(state.series?.frames.length-1)," ":togglePlayback,"+":()=>zoom(1.25),"=":()=>zoom(1.25),"-":()=>zoom(.8),"r":reset,"/":()=>$("search").focus(),"?":()=>$("helpDialog").showModal()};
+  // A focused button or link keeps its own activation keys; navigation keys still browse images.
+  if(["BUTTON","A"].includes(event.target.tagName)&&(key===" "||key==="enter"))return;
+  const actions={"arrowright":()=>moveTo(state.index+1),"arrowdown":()=>moveTo(state.index+1),"arrowleft":()=>moveTo(state.index-1),"arrowup":()=>moveTo(state.index-1),"home":()=>moveTo(0),"end":()=>moveTo(state.series?.frames.length-1)," ":togglePlayback,"+":()=>zoom(1.25),"=":()=>zoom(1.25),"-":()=>zoom(.8),"r":reset,"/":()=>$("search").focus(),"[":()=>stepPhase(-1),"]":()=>stepPhase(1),"?":()=>$("helpDialog").showModal()};
   if(actions[key]){event.preventDefault();actions[key]();}
 });
 new ResizeObserver(fitCanvas).observe(stage);
