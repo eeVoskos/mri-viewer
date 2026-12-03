@@ -30,6 +30,10 @@ async function init() {
     $("imageError").querySelector("strong").textContent = "We couldn’t read this study.";
     $("imageError").querySelector("p").textContent = "Your files were never uploaded and nothing on your computer was changed. Go back and choose the study folder again.";
     $("retryButton").textContent = "Choose the folder again";
+    document.body.classList.add("study-failed");
+    $("sequenceTitle").textContent = "Study not opened";
+    $("sequencePlane").replaceChildren();
+    $("studySummary").textContent = "No study is loaded.";
     setStatus("Unable to open study");
   }
 }
@@ -383,6 +387,10 @@ function setPanel(open) {
   $("panelButton").setAttribute("aria-expanded", String(open));
 }
 $("panelButton").addEventListener("click", () => setPanel($("sidePanel").hidden));
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape" && !$("sidePanel").hidden && !document.querySelector("dialog[open]")) { setPanel(false); $("panelButton").focus(); }
+});
+$("startMore").addEventListener("click", () => $("helpButton").click());
 $("closePanel").addEventListener("click", () => { setPanel(false); $("panelButton").focus(); });
 
 $("sidebarToggle").addEventListener("click", () => {
@@ -405,7 +413,7 @@ $("startDismiss").addEventListener("click", () => {
 function applyTechnical() {
   document.body.classList.toggle("technical", state.technical);
   $("detailsButton").setAttribute("aria-pressed", String(state.technical));
-  setPanel(state.technical);
+  if (state.technical) setPanel(true);
   if (!state.technical && state.signalEnabled) { state.signalEnabled = false; updateSignalUI(); drawImage(); }
 }
 $("detailsButton").addEventListener("click", () => {

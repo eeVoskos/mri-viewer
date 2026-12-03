@@ -236,3 +236,48 @@ body:has(.workspace){height:auto;overflow:auto}
 @media(max-width:740px){.mode-nav a{height:44px}.mode-nav{align-self:auto}}
 .header-left{align-self:stretch}
 @media(max-width:740px){.header-left{align-self:auto}}
+/* ---------- Control bar: navigate | view | adjust ---------- */
+.tool-button{min-width:36px;height:36px}
+.tool-button.wide{min-width:36px;padding:0 10px;height:36px}
+.image-toolbar{display:flex;align-items:center;justify-content:flex-end;gap:12px}
+.image-toolbar .tool-group{gap:2px}
+.image-toolbar .tool-group:last-child{margin-left:8px;padding-left:12px;border-left:1px solid var(--line)}
+#panelButton{font-weight:500}
+.search-box{min-height:40px}
+.search-box input{min-height:34px}
+input[type=checkbox]{width:18px;height:18px;flex:none}
+.panel-row{display:flex;flex-direction:column;align-items:flex-start;gap:8px}
+.panel-hint{font-size:13px;line-height:1.5;color:var(--muted)}
+.side-panel{box-shadow:inset 0 0 0 1px var(--line)}
+.link-button{background:transparent;border:0;padding:4px 2px;color:var(--text-2);font-size:14px;text-decoration:underline;text-underline-offset:3px;border-radius:4px}
+.link-button:hover{color:var(--text);background:transparent}
+.start-card p{max-width:none}
+/* ---------- Failure state: nothing live, one way out ---------- */
+body.study-failed .dock,body.study-failed .start-card,body.study-failed #openAnother,body.study-failed .image-overlay,body.study-failed .orientation,body.study-failed #saveButton,body.study-failed #fullscreenButton{display:none}
+body.study-failed .main-footer{visibility:hidden}
+.preparing>a{margin-left:12px}
+/* ---------- Narrower than a laptop: the panel becomes a bottom sheet ---------- */
+@media(max-width:1100px){
+.viewer-body,.viewer-body:has(#sidePanel:not([hidden])){grid-template-columns:minmax(0,1fr)!important}
+.side-panel{position:fixed;left:0;right:0;bottom:0;z-index:20;max-height:65dvh;overflow:auto;margin:0;border-radius:16px 16px 0 0;box-shadow:0 -16px 48px #0007,inset 0 1px 0 var(--line)}
+}
+/* ---------- Phones: image first, two header rows, touch-sized controls ---------- */
+@media(max-width:740px){
+.brand-light{display:none}
+.header-left{display:contents}
+.app-header{padding:8px 12px;gap:6px 8px}
+.brand{order:1;flex:0 0 auto}
+.header-actions{order:2;flex:1 1 auto;justify-content:flex-end;gap:6px}
+.header-actions>a.text-button{order:0;margin:0;flex:0 1 auto;padding:6px 10px;justify-content:center}
+.mode-nav{order:3;flex:1 1 100%}
+.mode-nav a{flex:1;justify-content:center;height:44px}
+.workspace{display:flex;flex-direction:column}
+.main{order:1}
+.sidebar{order:2;border-bottom:0;border-top:1px solid var(--line)}
+.tool-button,.tool-button.wide,.icon-button,.text-button,.subtle-button,select,.link-button{min-height:44px}
+.tool-button,.icon-button{min-width:44px}
+.header-actions .icon-button{width:40px;height:40px}
+.image-toolbar{justify-content:flex-start;flex-wrap:wrap}
+.image-toolbar .tool-group:last-child{margin-left:0;padding-left:0;border-left:0}
+}
+@media(max-width:740px){.header-actions>a.text-button{white-space:nowrap}}
