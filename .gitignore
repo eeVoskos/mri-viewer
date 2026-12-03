@@ -1,0 +1,14 @@
+node_modules/
+app/vendor/
+.wrangler/
+.DS_Store
+
+# Never commit medical data. Keep studies outside this repository.
+*.dcm
+*.DCM
+DICOMDIR
+DIR*/
+*.npy
+.review-cache/
+.impeccable/
+.playwright-mcp/

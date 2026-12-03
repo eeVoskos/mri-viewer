@@ -1,0 +1,8 @@
+// Static assets only: the Worker serves app/ and never sees any study data,
+// which is read and processed entirely in the visitor's browser.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "mri-viewer",
+  "compatibility_date": "2026-11-01",
+  "assets": { "directory": "./app" }
+}

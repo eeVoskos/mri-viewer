@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#11171b"><link rel="icon" href="data:,">
+  <title>MRI viewer · Open a study</title>
+  <link rel="stylesheet" href="viewer.css">
+  <link rel="stylesheet" href="shell.css">
+  <script src="shell.js" defer></script>
+</head>
+<body>
+  <div id="openScreen" class="open-screen">
+    <header class="app-header"><div class="brand"><span class="brand-icon" aria-hidden="true">◉</span><strong>MRI<span class="brand-light"> / viewer</span></strong></div><span class="local-badge"><span></span>Runs in this browser</span></header>
+    <main class="open-main">
+      <h1>Choose the folder with your MRI files.</h1>
+      <p class="open-lead">Your files are read by this browser tab and never leave your computer. Nothing is uploaded, and after the page loads it makes no network requests.</p>
+      <div class="open-actions"><button id="openFolder" class="play-button open-button" type="button">Open study folder</button><input id="folderInput" type="file" webkitdirectory multiple hidden></div>
+      <p id="openStatus" class="open-status" role="status" aria-live="polite"></p>
+      <section class="format" aria-labelledby="formatTitle">
+        <h2 id="formatTitle">What folder should I choose?</h2>
+        <ul>
+          <li><strong>The whole study folder</strong> as it came on your CD, USB stick or download. It usually contains a <code>DICOMDIR</code> file and folders such as <code>DIR000</code>. Subfolders are searched automatically.</li>
+          <li><strong>DICOM files</strong> (DICOM Part 10, with the standard <code>DICM</code> header), with any file extension. Pixel data must be uncompressed or JPEG 2000. Other files are ignored.</li>
+          <li><strong>Image browser:</strong> works with any study: grayscale and 8-bit color series, single- or multi-frame.</li>
+          <li><strong>Quantitative review</strong> (experimental, breast DCE-MRI) also needs:
+            <ul>
+              <li>three or more original dynamic T1 acquisitions sharing one series description containing <code>dynaviews</code>, on the same slice grid;</li>
+              <li>an ADC map whose description ends in <code>_adc</code>;</li>
+              <li>a water-sensitive T2 series whose description starts with <code>t2_</code> and ends in <code>_w</code>.</li>
+            </ul>
+            These names follow one scanner vendor's protocol. Studies named differently open in the image browser only.</li>
+        </ul>
+        <p class="format-note">This is a personal browsing tool, not a certified diagnostic viewer. It does not interpret findings. A radiologist must interpret your study.</p>
+      </section>
+    </main>
+  </div>
+  <iframe id="workspace" title="MRI workspace" hidden></iframe>
+</body>
+</html>

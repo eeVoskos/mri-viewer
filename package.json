@@ -1,0 +1,25 @@
+{
+  "name": "mri-viewer",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Private, in-browser DICOM MRI viewer with an experimental quantitative review workspace. Runs on Cloudflare Workers (static) or offline in Electron.",
+  "license": "MIT",
+  "type": "module",
+  "main": "electron/main.js",
+  "scripts": {
+    "vendor": "node scripts/vendor.mjs",
+    "test": "node --test test/",
+    "dev": "npm run vendor && wrangler dev",
+    "deploy": "npm run vendor && wrangler deploy",
+    "electron": "npm run vendor && electron ."
+  },
+  "dependencies": {
+    "@cornerstonejs/codec-openjpeg": "^1.3.6",
+    "@itk-wasm/elastix": "^2.1.0",
+    "dicom-parser": "^1.8.21"
+  },
+  "devDependencies": {
+    "electron": "^45.6.0",
+    "wrangler": "^4.170.0"
+  }
+}
