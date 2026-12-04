@@ -9,10 +9,10 @@
 @media(prefers-reduced-motion:reduce){*{animation-duration:0s!important;transition:none!important}}
 .series-group{margin:16px 0 4px}
 .series-group:first-child{margin-top:4px}
-.series-group h3{font-size:13px;font-weight:620;margin:0 10px 3px;color:var(--text)}
+.series-group .group-title{font-size:13px;font-weight:620;margin:0 10px 3px;color:var(--text)}
 .series-group>p{font-size:12px;line-height:1.45;color:var(--muted);margin:0 10px 8px;text-wrap:pretty}
 .series-original{display:block;font-size:12px;color:var(--muted);margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-@media(max-width:740px){.series-group{display:contents}.series-group h3,.series-group>p{display:none}}
+@media(max-width:740px){.series-group{display:contents}.series-group .group-title,.series-group>p{display:none}}
 body:not(.technical) .technical-only{display:none!important}
 .diagnosis-note{color:#c3ced3}
 .group-toggle{display:block;width:calc(100% - 20px);margin:0 10px 6px;padding:8px 10px;text-align:left;font-size:12px;color:var(--accent);border:1px solid var(--line);border-radius:8px}
@@ -54,7 +54,7 @@ input[type=range]{height:32px}
 @media(max-width:740px){
 .signal-top{flex-direction:column;align-items:stretch;gap:12px}
 #signalToggle{white-space:normal;width:100%}
-.series-group h3{display:flex;align-items:center;flex:0 0 auto;margin:0 2px 0 8px;font-size:12px;color:var(--muted);writing-mode:vertical-rl;transform:rotate(180deg)}
+.series-group .group-title{display:flex;align-items:center;flex:0 0 auto;margin:0 2px 0 8px;font-size:12px;color:var(--muted);writing-mode:vertical-rl;transform:rotate(180deg)}
 .series-card{min-height:64px;padding:6px 8px}
 .series-meta{margin-top:2px}
 }
@@ -71,10 +71,10 @@ input[type=range]{height:44px}
 /* Group hues: one job only (which group a sequence belongs to). Equal lightness, low chroma; no red, orange or vivid green, which could read as alarm or "normal". Always paired with the group name. */
 :root{--group-overview:oklch(.8 .025 250);--group-anatomy:oklch(.8 .06 75);--group-contrast:oklch(.8 .07 300);--group-diffusion:oklch(.8 .06 220);--group-maps:oklch(.8 .055 340);--group-other:oklch(.8 .01 250)}
 [data-group=overview]{--group:var(--group-overview)}[data-group=anatomy]{--group:var(--group-anatomy)}[data-group=contrast]{--group:var(--group-contrast)}[data-group=diffusion]{--group:var(--group-diffusion)}[data-group=maps]{--group:var(--group-maps)}[data-group=other]{--group:var(--group-other)}
-.series-group h3::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--group);margin-right:8px;vertical-align:1px}
+.series-group .group-title::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--group);margin-right:8px;vertical-align:1px}
 .series-group .series-meta::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--group);margin-right:6px;vertical-align:1px}
 .group-label{color:var(--group)}
-@media(max-width:740px){.series-group h3{color:var(--group)}.series-group h3::before{margin:0 0 6px}}
+@media(max-width:740px){.series-group .group-title{color:var(--group)}.series-group .group-title::before{margin:0 0 6px}}
 .phase-tip{align-self:center;font-size:12px;color:var(--muted)}
 .phase-tip[hidden]{display:none}
 .phase-nav{flex-wrap:wrap;align-items:center}

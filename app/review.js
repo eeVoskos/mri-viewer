@@ -36,7 +36,7 @@ async function prepare(retry=false){
     }
     if(result.state==="error")throw new Error(result.message);
     setTimeout(()=>prepare(),1500);
-  }catch(error){text("progressText",`Preparation stopped: ${error.message}`);el("retryReview").hidden=false;}
+  }catch(error){el("preparingTitle").textContent="Analysis couldn’t start";el("progressBar").hidden=true;text("progressText",error.message);el("retryReview").hidden=false;}
 }
 
 function renderPhases(){

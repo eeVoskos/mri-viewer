@@ -31,6 +31,10 @@ async function init() {
     $("imageError").querySelector("p").textContent = "Your files were never uploaded and nothing on your computer was changed. Go back and choose the study folder again.";
     $("retryButton").textContent = "Choose the folder again";
     document.body.classList.add("study-failed");
+    $("search").disabled = true;
+    $("modeNav").hidden = false;
+    $("reviewLink").setAttribute("aria-disabled", "true");
+    $("reviewLink").tabIndex = -1;
     $("sequenceTitle").textContent = "Study not opened";
     $("sequencePlane").replaceChildren();
     $("studySummary").textContent = "No study is loaded.";
@@ -91,7 +95,7 @@ function renderSeries() {
     original.textContent = series.description;
     copy.append(title, original, meta);
     button.append(thumb, copy);
-    button.addEventListener("click", () => selectSeries(series.id));
+    button.addEventListener("click", () => selectSeries(series.id, {fromUser: true}));
     const group = groupOf(series);
     if (!sections.has(group)) sections.set(group, []);
     sections.get(group).push(button);
@@ -104,7 +108,8 @@ function renderSeries() {
     section.className = "series-group";
     section.dataset.group = group.key;
     section.setAttribute("role", "group");
-    const heading = document.createElement("h3");
+    const heading = document.createElement("h2");
+    heading.className = "group-title";
     heading.id = `group-${GROUPS.indexOf(group)}`;
     const head = document.createElement("button");
     head.type = "button";
@@ -148,7 +153,8 @@ function renderSeries() {
   }
 }
 
-async function selectSeries(id) {
+async function selectSeries(id, {fromUser = false} = {}) {
+  if (fromUser && drawerMode()) setSidebar(false);
   stopPlayback();
   const previous = state.series;
   state.series = state.study.series.find(series => series.id === id);
@@ -184,7 +190,11 @@ async function selectSeries(id) {
     if (selected) {
       const section = card.closest(".series-group");
       if (section?.classList.contains("collapsed")) setGroupOpen(section, section.querySelector(".group-head"), true);
-      card.scrollIntoView({block: "nearest", inline: "nearest"});
+      // On phones the list is a strip below the image: scroll the strip itself, never the page.
+      if (window.matchMedia("(max-width: 740px)").matches) {
+        const list = $("seriesList");
+        list.scrollTo({left: card.offsetLeft - (list.clientWidth - card.offsetWidth) / 2});
+      } else card.scrollIntoView({block: "nearest", inline: "nearest"});
     }
   }
   await showFrame();
@@ -382,6 +392,17 @@ function phaseTip() {
 $("prevPhase").addEventListener("click", () => { stepPhase(-1); phaseTip(); });
 $("nextPhase").addEventListener("click", () => { stepPhase(1); phaseTip(); });
 
+const drawerMode = () => window.matchMedia("(min-width: 741px) and (max-width: 1200px)").matches;
+function setSidebar(open) {
+  document.body.classList.toggle("sidebar-collapsed", !open);
+  $("sidebarToggle").setAttribute("aria-expanded", String(open));
+  const label = open ? "Hide sequence list" : "Show sequence list";
+  $("sidebarToggle").setAttribute("aria-label", label);
+  $("sidebarToggle").title = label;
+}
+// On laptops and tablets the list is a drawer that starts closed so the image gets the width.
+if (drawerMode()) setSidebar(false);
+
 function setPanel(open) {
   $("sidePanel").hidden = !open;
   $("panelButton").setAttribute("aria-expanded", String(open));
@@ -393,13 +414,7 @@ document.addEventListener("keydown", event => {
 $("startMore").addEventListener("click", () => $("helpButton").click());
 $("closePanel").addEventListener("click", () => { setPanel(false); $("panelButton").focus(); });
 
-$("sidebarToggle").addEventListener("click", () => {
-  const collapsed = document.body.classList.toggle("sidebar-collapsed");
-  $("sidebarToggle").setAttribute("aria-expanded", String(!collapsed));
-  const label = collapsed ? "Show sequence list" : "Hide sequence list";
-  $("sidebarToggle").setAttribute("aria-label", label);
-  $("sidebarToggle").title = label;
-});
+$("sidebarToggle").addEventListener("click", () => setSidebar(document.body.classList.contains("sidebar-collapsed")));
 
 // First-run hint: shown until dismissed once on this device.
 const startSeen = () => { try { return localStorage.getItem("mri.start") === "1"; } catch { return false; } };
