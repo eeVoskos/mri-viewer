@@ -46,7 +46,7 @@ function renderPhases(){
     const button=node("button",undefined,"phase-choice");button.type="button";
     button.setAttribute("aria-pressed",String(phase.index===review.phase));
     button.setAttribute("aria-label",`${phase.label}, series ${phase.seriesNumber}, ${fmt(phase.elapsedSeconds,1)} seconds from reference`);
-    button.append(node("strong",phase.label),node("span",phase.index===0?"Reference · 0:00":`+${elapsed(phase.elapsedSeconds)}`,"phase-time"),node("span",`Series ${phase.seriesNumber}`));
+    button.append(node("strong",phase.label),node("span",phase.index===0?"0:00":`+${elapsed(phase.elapsedSeconds)}`,"phase-time"),node("span",`Series ${phase.seriesNumber}`));
     button.addEventListener("click",()=>{candidateReview.selectionTicket++;review.phase=phase.index;renderPhases();showSlice();drawCurve();});strip.append(button);
   }
   const shown=review.displayed||review;
@@ -437,8 +437,8 @@ function candidateSettings(){
 }
 function invalidateCandidates(){
   candidateReview.ticket++;candidateReview.selectionTicket++;candidateReview.result=null;candidateReview.selected=null;candidateReview.busy=false;candidateReview.dismissed.clear();
-  text("candidateStatus","Criteria or alignment changed. Rescan to generate matching experimental candidates.");
-  el("scanCandidates").disabled=false;el("scanCandidates").textContent="Rescan candidates";
+  text("candidateStatus","Criteria or alignment changed. Rescan to generate matching suggestions.");
+  el("scanCandidates").disabled=false;el("scanCandidates").textContent="Rescan suggestions";
   el("candidateOutline").checked=false;el("candidateOutline").disabled=true;
   renderCandidates();drawImages();
 }
@@ -464,7 +464,7 @@ async function startCandidateScan(){
       if(status.state==="error")throw new Error(status.message);
       if(status.state==="ready"){
         candidateReview.result=status.result;candidateReview.busy=false;
-        el("scanCandidates").disabled=false;el("scanCandidates").textContent="Rescan candidates";
+        el("scanCandidates").disabled=false;el("scanCandidates").textContent="Rescan suggestions";
         const r=status.result,s=r.settings;
         text("candidateThresholdInfo",`ADC ≤ ${fmt(r.adcCutoffStored)} stored units (${s.adcStudyPercentile}th percentile among positive ADC samples in the signal-change search regions). Effective reference floor ${fmt(s.effectiveReferenceFloor)} AU; minimum absolute rise ${fmt(s.minimumAbsoluteRise)} AU. ADC units are unverified. Percentile ties can include additional pixels.`);
         renderCandidates();return;
@@ -473,8 +473,8 @@ async function startCandidateScan(){
     }
   }catch(error){
     if(ticket!==candidateReview.ticket)return;
-    candidateReview.busy=false;el("scanCandidates").disabled=false;el("scanCandidates").textContent="Retry candidate screen";
-    text("candidateStatus",`Candidate screen unavailable: ${plainError(error)}`);
+    candidateReview.busy=false;el("scanCandidates").disabled=false;el("scanCandidates").textContent="Retry suggestions";
+    text("candidateStatus",`Suggestions unavailable: ${plainError(error)}`);
   }
 }
 function renderCandidates(){
@@ -486,15 +486,15 @@ function renderCandidates(){
   for(const c of result.candidates.filter(c=>!candidateReview.dismissed.has(c.id))){
     const card=node("div",undefined,`candidate-card${candidateReview.selected===c.id?" selected":""}`);
     const title=node("div",undefined,"candidate-card-title");
-    title.append(node("strong",`Candidate ${c.id}`),node("span",`Slice ${c.z+1}`));
+    title.append(node("strong",`Suggestion ${c.id.replace(/\D/g,"")}`),node("span",`Slice ${c.z+1}`));
     card.append(title,node("p",`${c.latePattern} · initial rise ${fmt(c.initialRisePercent,0)}%`,"candidate-facts"));
     const more=node("details",undefined,"candidate-more");
     more.append(node("summary","Details"),node("p",`Late vs initial peak ${fmt(c.lateVsInitialPeakPercent,0)}%. ADC median ${fmt(c.adcMedianStored,0)} stored units; ${fmt(c.adcLowFraction*100,0)}% of covered pixels meet the relative ADC cutoff.`,"candidate-facts"),
       node("p",`${fmt(c.adcCoverageFraction*100,0)}% ADC coverage · ${c.distinctAdcSliceCount} acquired ADC slices · connected signal ${fmt(c.volumeMm3,0)} mm³.`,"candidate-facts"));
     if(c.volumeMm3>10000)more.append(node("p","Broad signal cluster; background enhancement may dominate.","candidate-facts"));
     const actions=node("div",undefined,"candidate-actions");
-    const open=node("button",`Review ${c.id}`,"text-button");open.type="button";open.addEventListener("click",()=>reviewCandidate(c.id));
-    const dismiss=node("button","Dismiss","subtle-button");dismiss.type="button";dismiss.setAttribute("aria-label",`Dismiss candidate ${c.id}`);
+    const open=node("button","Review","text-button");open.type="button";open.setAttribute("aria-label",`Review suggestion ${c.id.replace(/\D/g,"")}`);open.addEventListener("click",()=>reviewCandidate(c.id));
+    const dismiss=node("button","Dismiss","subtle-button");dismiss.type="button";dismiss.setAttribute("aria-label",`Dismiss suggestion ${c.id.replace(/\D/g,"")}`);
     dismiss.addEventListener("click",()=>{candidateReview.dismissed.add(c.id);if(candidateReview.selected===c.id){candidateReview.selected=null;el("candidateOutline").checked=false;el("candidateOutline").disabled=true;}renderCandidates();drawImages();});
     actions.append(open,dismiss);card.append(actions,more);list.append(card);
   }
@@ -533,10 +533,10 @@ function updateCandidateNavigation(){
   const targets=candidateNeighbors(ordered,review.z,candidateReview.selected);
   el("previousCandidate").disabled=!targets.previous;
   el("nextCandidate").disabled=!targets.next;
-  const summary=candidateReview.busy?"Experimental candidates · screening…":
-    targets.index>=0?`${candidateReview.selected} · ${targets.index+1}/${ordered.length} in slice order · experimental`:
-    ordered.length?`${ordered.length} experimental candidates · slice order`:
-    candidateReview.result?"No visible experimental candidates":"Experimental candidates · awaiting screen";
+  const summary=candidateReview.busy?"Suggestions · screening…":
+    targets.index>=0?`Suggestion ${String(candidateReview.selected).replace(/\D/g,"")} · ${targets.index+1}/${ordered.length} in slice order`:
+    ordered.length?`${ordered.length} suggestions · slice order`:
+    candidateReview.result?"No visible suggestions":"Suggestions · awaiting screen";
   text("candidateNavSummary",summary);
   const rail=el("sliceCandidateMarkers");
   const signature=`${candidateReview.result?.screenId||""}:${review.study?.reference.shape[0]||0}:${ordered.map(c=>`${c.id}@${c.z}`).join("|")}`;
@@ -551,7 +551,7 @@ function updateCandidateNavigation(){
       marker.style.left=`${100*z/Math.max(1,review.study.reference.shape[0]-1)}%`;
       // Narrow crowded hit areas so a nearby slice cannot intercept a marker click.
       const gap=Math.min(index?z-positions[index-1]:Infinity,index<positions.length-1?positions[index+1]-z:Infinity);
-      marker.style.width=Number.isFinite(gap)?`min(20px, ${100*gap/Math.max(1,review.study.reference.shape[0]-1)}%)`:"20px";
+      marker.style.width=Number.isFinite(gap)?`min(24px, ${100*gap/Math.max(1,review.study.reference.shape[0]-1)}%)`:"24px";
       const description=`Experimental ${group.map(c=>c.id).join(", ")} · slice ${z+1}${group.length>1?`. ${group.length} candidates; click again to cycle.`:""}`;
       marker.title=description;marker.setAttribute("aria-label",description);
       marker.addEventListener("click",()=>{
@@ -585,10 +585,10 @@ function drawCandidateBounds(){
   for(const name of paneNames){
     const ctx=contexts[name],canvas=canvases[name];
     const ratio=Math.max(.25,parseFloat(canvas.style.width)/canvas.width*review.zoom);
-    ctx.save();ctx.strokeStyle="#f4be78";ctx.fillStyle="#f4be78";ctx.lineWidth=1.5/ratio;ctx.setLineDash([5/ratio,4/ratio]);
+    ctx.save();ctx.strokeStyle="#a8dbce";ctx.fillStyle="#a8dbce";ctx.lineWidth=1.5/ratio;ctx.setLineDash([5/ratio,4/ratio]);
     ctx.strokeRect(bounds.x0-1,bounds.y0-1,bounds.x1-bounds.x0+3,bounds.y1-bounds.y0+3);
-    ctx.font=`${8/ratio}px sans-serif`;ctx.setLineDash([]);
-    ctx.fillText(`${c.id} · EXPERIMENTAL`,Math.max(0,bounds.x0),Math.max(10/ratio,bounds.y0-5/ratio));ctx.restore();
+    ctx.font=`${12/ratio}px sans-serif`;ctx.setLineDash([]);
+    ctx.fillText(`Suggestion ${c.id.replace(/\D/g,"")} · experimental`,Math.max(0,bounds.x0),Math.max(10/ratio,bounds.y0-5/ratio));ctx.restore();
   }
 }
 el("scanCandidates").addEventListener("click",startCandidateScan);

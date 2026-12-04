@@ -239,6 +239,7 @@ async function showFrame() {
   canvas.style.opacity = "0";
   $("saveButton").disabled = true;
   $("imageError").hidden = true;
+  document.body.classList.remove("frame-failed");
   $("loading").hidden = false;
   $("loading").lastElementChild.textContent = "Loading image…";
   updateSliceUI();
@@ -262,7 +263,8 @@ async function showFrame() {
     stopPlayback();
     $("loading").hidden = true;
     $("imageError").hidden = false;
-    $("imageError").querySelector("p").textContent = `${error.message} Choose another image or try again.`;
+    $("imageError").querySelector("p").textContent = "Try again or pick another.";
+    document.body.classList.add("frame-failed");
     setStatus("This image could not be shown");
   }
 }
@@ -409,7 +411,7 @@ function setPanel(open) {
   $("panelScrim").hidden = !open;
   $("panelButton").setAttribute("aria-expanded", String(open));
 }
-$("panelButton").addEventListener("click", () => setPanel($("sidePanel").hidden));
+$("panelButton").addEventListener("click", () => { const open = $("sidePanel").hidden; setPanel(open); if (open) $("closePanel").focus(); });
 document.addEventListener("keydown", event => {
   if (event.key === "Escape" && !$("sidePanel").hidden && !document.querySelector("dialog[open]")) { setPanel(false); $("panelButton").focus(); }
 });

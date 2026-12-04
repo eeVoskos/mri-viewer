@@ -16,6 +16,12 @@
   apply(get());
   document.addEventListener("DOMContentLoaded", () => {
     apply(get());
+    // A click on the dimmed area outside a dialog closes it.
+    for (const dialog of document.querySelectorAll("dialog")) dialog.addEventListener("click", event => {
+      if (event.target !== dialog) return;
+      const r = dialog.getBoundingClientRect();
+      if (event.clientX < r.left || event.clientX > r.right || event.clientY < r.top || event.clientY > r.bottom) dialog.close();
+    });
     document.getElementById("themeToggle")?.addEventListener("click", () => {
       const next = get() === "light" ? "dark" : "light";
       try { localStorage.setItem(KEY, next); } catch {}

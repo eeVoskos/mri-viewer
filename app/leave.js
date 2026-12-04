@@ -7,3 +7,4 @@ document.getElementById("stayButton")?.addEventListener("click", () => leaveDial
 document.getElementById("helpButton")?.addEventListener("click", () => helpDialog.showModal());
 document.getElementById("closeHelp")?.addEventListener("click", () => helpDialog.close());
 document.getElementById("helpMethods")?.addEventListener("click", () => { helpDialog.close(); document.getElementById("methodsButton")?.click(); });
+document.getElementById("closeMethods2")?.addEventListener("click", () => document.getElementById("methodsDialog")?.close());
