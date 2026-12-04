@@ -10,6 +10,7 @@ const stages=Array.from(document.querySelectorAll(".review-stage"));
 const canvases=Object.fromEntries(paneNames.map(name=>[name,el(`${name}Canvas`)]));
 const contexts=Object.fromEntries(paneNames.map(name=>[name,canvases[name].getContext("2d",{alpha:false})]));
 const candidateReview={ticket:0,result:null,selected:null,busy:false,dismissed:new Set(),selectionTicket:0,navigationSignature:""};
+function plainError(error){const m=String(error?.message||error||"");return error instanceof TypeError||/undefined|null|reading|is not/.test(m)?"the image data could not be read":m;}
 function text(id,value){el(id).textContent=value;}
 function fmt(value,digits=1){return value===null||value===undefined||!Number.isFinite(value)?"—":Number(value).toFixed(digits);}
 function activeRegion(){return review.regions.find(r=>r.id===review.active);}
@@ -45,7 +46,7 @@ function renderPhases(){
     const button=node("button",undefined,"phase-choice");button.type="button";
     button.setAttribute("aria-pressed",String(phase.index===review.phase));
     button.setAttribute("aria-label",`${phase.label}, series ${phase.seriesNumber}, ${fmt(phase.elapsedSeconds,1)} seconds from reference`);
-    button.append(node("strong",phase.index===0?"Reference":phase.label),node("span",phase.index===0?"0:00":`+${elapsed(phase.elapsedSeconds)}`,"phase-time"),node("span",`Series ${phase.seriesNumber}`));
+    button.append(node("strong",phase.label),node("span",phase.index===0?"Reference · 0:00":`+${elapsed(phase.elapsedSeconds)}`,"phase-time"),node("span",`Series ${phase.seriesNumber}`));
     button.addEventListener("click",()=>{candidateReview.selectionTicket++;review.phase=phase.index;renderPhases();showSlice();drawCurve();});strip.append(button);
   }
   const shown=review.displayed||review;
@@ -135,7 +136,7 @@ async function showSlice(){
   }catch(error){
     if(ticket!==review.imageTicket)return;
     review.loading=false;updateFrameBadges();
-    imageStatus(`Could not load slice ${snapshot.z+1}: ${error.message}. ${review.displayed?`Still displaying slice ${review.displayed.z+1}.`:""} Change slice or reload to retry.`,true);
+    imageStatus(`Could not load slice ${snapshot.z+1}: ${plainError(error)}. ${review.displayed?`Still displaying slice ${review.displayed.z+1}.`:""} Change slice or reload to retry.`,true);
   }
 }
 
@@ -473,7 +474,7 @@ async function startCandidateScan(){
   }catch(error){
     if(ticket!==candidateReview.ticket)return;
     candidateReview.busy=false;el("scanCandidates").disabled=false;el("scanCandidates").textContent="Retry candidate screen";
-    text("candidateStatus",`Candidate screen unavailable: ${error.message}`);
+    text("candidateStatus",`Candidate screen unavailable: ${plainError(error)}`);
   }
 }
 function renderCandidates(){
@@ -485,16 +486,17 @@ function renderCandidates(){
   for(const c of result.candidates.filter(c=>!candidateReview.dismissed.has(c.id))){
     const card=node("div",undefined,`candidate-card${candidateReview.selected===c.id?" selected":""}`);
     const title=node("div",undefined,"candidate-card-title");
-    title.append(node("strong",`${c.id} · experimental`),node("span",`Slice ${c.z+1}`));
-    card.append(title,node("p",`${c.latePattern} · initial rise ${fmt(c.initialRisePercent,0)}% · late vs initial peak ${fmt(c.lateVsInitialPeakPercent,0)}%`,"candidate-facts"),
-      node("p",`ADC median ${fmt(c.adcMedianStored,0)} stored units; ${fmt(c.adcLowFraction*100,0)}% of covered pixels meet the relative ADC cutoff.`,"candidate-facts"),
+    title.append(node("strong",`Candidate ${c.id}`),node("span",`Slice ${c.z+1}`));
+    card.append(title,node("p",`${c.latePattern} · initial rise ${fmt(c.initialRisePercent,0)}%`,"candidate-facts"));
+    const more=node("details",undefined,"candidate-more");
+    more.append(node("summary","Details"),node("p",`Late vs initial peak ${fmt(c.lateVsInitialPeakPercent,0)}%. ADC median ${fmt(c.adcMedianStored,0)} stored units; ${fmt(c.adcLowFraction*100,0)}% of covered pixels meet the relative ADC cutoff.`,"candidate-facts"),
       node("p",`${fmt(c.adcCoverageFraction*100,0)}% ADC coverage · ${c.distinctAdcSliceCount} acquired ADC slices · connected signal ${fmt(c.volumeMm3,0)} mm³.`,"candidate-facts"));
-    if(c.volumeMm3>10000)card.append(node("p","Broad signal cluster; background enhancement may dominate.","candidate-facts"));
+    if(c.volumeMm3>10000)more.append(node("p","Broad signal cluster; background enhancement may dominate.","candidate-facts"));
     const actions=node("div",undefined,"candidate-actions");
     const open=node("button",`Review ${c.id}`,"text-button");open.type="button";open.addEventListener("click",()=>reviewCandidate(c.id));
-    const dismiss=node("button","Hide","subtle-button");dismiss.type="button";dismiss.setAttribute("aria-label",`Hide experimental candidate ${c.id}`);
+    const dismiss=node("button","Dismiss","subtle-button");dismiss.type="button";dismiss.setAttribute("aria-label",`Dismiss candidate ${c.id}`);
     dismiss.addEventListener("click",()=>{candidateReview.dismissed.add(c.id);if(candidateReview.selected===c.id){candidateReview.selected=null;el("candidateOutline").checked=false;el("candidateOutline").disabled=true;}renderCandidates();drawImages();});
-    actions.append(open,dismiss);card.append(actions);list.append(card);
+    actions.append(open,dismiss);card.append(actions,more);list.append(card);
   }
   if(!result.candidates.length)list.append(node("p","No regions met these engineering criteria. This does not establish that the examination is normal.","field-note"));
   else if(candidateReview.dismissed.size===result.candidates.length)list.append(node("p","All suggestions are hidden. Restore hidden suggestions or rescan to see them again.","field-note"));
@@ -549,7 +551,7 @@ function updateCandidateNavigation(){
       marker.style.left=`${100*z/Math.max(1,review.study.reference.shape[0]-1)}%`;
       // Narrow crowded hit areas so a nearby slice cannot intercept a marker click.
       const gap=Math.min(index?z-positions[index-1]:Infinity,index<positions.length-1?positions[index+1]-z:Infinity);
-      marker.style.width=Number.isFinite(gap)?`min(14px, ${100*gap/Math.max(1,review.study.reference.shape[0]-1)}%)`:"14px";
+      marker.style.width=Number.isFinite(gap)?`min(20px, ${100*gap/Math.max(1,review.study.reference.shape[0]-1)}%)`:"20px";
       const description=`Experimental ${group.map(c=>c.id).join(", ")} · slice ${z+1}${group.length>1?`. ${group.length} candidates; click again to cycle.`:""}`;
       marker.title=description;marker.setAttribute("aria-label",description);
       marker.addEventListener("click",()=>{
@@ -579,7 +581,7 @@ el("nextCandidate").addEventListener("click",()=>jumpCandidate(1));
 function drawCandidateBounds(){
   if(!review.displayed||!candidateReview.result||!el("candidateOutline").checked)return;
   const c=candidateReview.result.candidates.find(c=>c.id===candidateReview.selected);
-  const bounds=c?.bounds.find(b=>b.z===review.displayed.z);if(!bounds)return;
+  const bounds=c?.bounds?.find(b=>b.z===review.displayed.z);if(!bounds)return;
   for(const name of paneNames){
     const ctx=contexts[name],canvas=canvases[name];
     const ratio=Math.max(.25,parseFloat(canvas.style.width)/canvas.width*review.zoom);

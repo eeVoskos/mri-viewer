@@ -19,7 +19,7 @@
   <div class="workspace">
     <aside id="sidebar" class="sidebar" aria-label="MRI sequences">
       <div class="sidebar-heading"><h1>Sequences</h1><p id="studySummary">Reading your images…</p></div>
-      <label class="search-box"><span aria-hidden="true">⌕</span><input type="search" id="search" placeholder="Find a sequence…" aria-label="Search sequences"><kbd>/</kbd></label>
+      <label class="search-box"><span aria-hidden="true">⌕</span><input type="search" id="search" placeholder="Find a sequence" aria-label="Search sequences"><kbd>/</kbd></label>
       
       <nav id="seriesList" class="series-list" aria-label="Choose an image sequence"></nav>
       
@@ -32,9 +32,10 @@
 
 
 
+      <div id="panelScrim" class="panel-scrim" hidden></div>
       <div class="viewer-body">
     <div class="stage-col">
-      <div id="startCard" class="start-card" role="region" aria-label="Getting started" hidden><p><strong>Start here.</strong> Scroll or press ← → to move through the images. This is not a diagnosis. <button id="startMore" class="link-button" type="button">How to read the image</button></p><button id="startDismiss" class="text-button" type="button">Got it</button></div>
+      <div id="startCard" class="start-card" role="region" aria-label="Getting started" hidden><p><strong>Start here.</strong> <span class="kbd-only">Scroll or press ← → to move through the images.</span><span class="touch-only">Use the slider or the ‹ › buttons to move through the images.</span> This is not a diagnosis. <button id="startMore" class="link-button" type="button">How to read the image</button></p><button id="startDismiss" class="text-button" type="button">Got it</button></div>
       <section id="imageStage" class="image-stage" aria-label="MRI image. Scroll to change slice. Drag to pan when zoomed." tabindex="0">
         <div class="image-overlay overlay-top-left"><span class="view-chip" id="viewChip">MRI</span><span id="imageNumber">Preparing study</span><span id="signalBadge" class="signal-badge" hidden>Brightness highlight · not a finding</span></div>
         <div class="image-overlay overlay-top-right" id="seriesNumber"></div>
@@ -52,7 +53,7 @@
     </div>
     <aside id="sidePanel" class="side-panel" aria-label="Image adjustments and details" hidden><div class="panel-head"><strong>Adjust and details</strong><button id="closePanel" class="icon-button" type="button" aria-label="Close panel">×</button></div>
 <div class="panel-row"><button id="detailsButton" class="text-button" type="button" aria-pressed="false">Technical details</button><span class="panel-hint">Shows window values, pixel spacing and an experimental brightness highlight.</span></div>
-      <section class="adjustments" aria-label="Image adjustments"><div class="adjustment-intro"><strong>Image appearance</strong><span id="appearanceNote">Adjust for comfortable viewing</span></div><label class="adjustment-slider"><span>Brightness <output id="brightnessValue">0</output></span><input id="brightness" type="range" min="-100" max="100" value="0" aria-label="Brightness"></label><label class="adjustment-slider"><span>Contrast <output id="contrastValue">0</output></span><input id="contrast" type="range" min="-100" max="100" value="0" aria-label="Contrast"></label><div class="appearance-buttons"><button id="autoButton" class="text-button">Auto</button><button id="originalButton" class="subtle-button">Original</button></div></section>
+      <section class="adjustments" aria-label="Image adjustments"><div class="adjustment-intro"><strong>Image appearance</strong><span id="appearanceNote">Adjust for comfortable viewing</span></div><label class="adjustment-slider"><span>Brightness <output id="brightnessValue">0</output></span><input id="brightness" type="range" min="-100" max="100" value="0" aria-label="Brightness"></label><label class="adjustment-slider"><span>Contrast <output id="contrastValue">0</output></span><input id="contrast" type="range" min="-100" max="100" value="0" aria-label="Contrast"></label><div class="appearance-buttons"><button id="autoButton" class="text-button">Auto</button><button id="originalButton" class="text-button">Original</button></div></section>
       <section class="signal-panel technical-only" aria-label="Experimental brightness highlight">
         <div class="signal-top"><div><div class="signal-title"><span class="signal-dot" aria-hidden="true"></span><strong>Brightness highlight</strong><span class="experimental-label">Experimental</span></div><p id="signalDescription">Colors the brightest pixels in this image. Healthy tissue is often the brightest, so this does not find problems.</p></div><button id="signalToggle" class="text-button" aria-pressed="false" disabled>Highlight brightest pixels</button></div>
         <div id="signalSettings" class="signal-settings" hidden><label for="signalThreshold">Highlighted: <output id="signalThresholdValue">brightest 2%</output></label><input id="signalThreshold" type="range" min="90" max="99.9" step="0.1" value="98" aria-label="Share of brightest pixels to highlight"><div class="signal-scale"><span>More · brightest 10%</span><span>Fewer · brightest 0.1%</span></div><p id="signalStats" class="signal-stats" role="status"></p><p class="signal-warning">This is a brightness filter, not a medical assessment. Healthy tissue and image artifacts are often highlighted, and areas without color can still contain abnormalities. Only a radiologist can interpret your study.</p></div>

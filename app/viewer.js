@@ -85,6 +85,7 @@ function renderSeries() {
     title.textContent = series.title;
     const meta = document.createElement("span");
     meta.className = "series-meta";
+    meta.dataset.g = groupOf(series).name;
     meta.textContent = `${series.plane} · ${series.frames.length} ${series.frames.length === 1 ? "image" : "images"}`;
     const number = document.createElement("span");
     number.className = "technical-only";
@@ -405,6 +406,7 @@ if (drawerMode()) setSidebar(false);
 
 function setPanel(open) {
   $("sidePanel").hidden = !open;
+  $("panelScrim").hidden = !open;
   $("panelButton").setAttribute("aria-expanded", String(open));
 }
 $("panelButton").addEventListener("click", () => setPanel($("sidePanel").hidden));
@@ -412,6 +414,7 @@ document.addEventListener("keydown", event => {
   if (event.key === "Escape" && !$("sidePanel").hidden && !document.querySelector("dialog[open]")) { setPanel(false); $("panelButton").focus(); }
 });
 $("startMore").addEventListener("click", () => $("helpButton").click());
+$("panelScrim").addEventListener("click", () => { setPanel(false); $("panelButton").focus(); });
 $("closePanel").addEventListener("click", () => { setPanel(false); $("panelButton").focus(); });
 
 $("sidebarToggle").addEventListener("click", () => setSidebar(document.body.classList.contains("sidebar-collapsed")));
@@ -428,7 +431,6 @@ $("startDismiss").addEventListener("click", () => {
 function applyTechnical() {
   document.body.classList.toggle("technical", state.technical);
   $("detailsButton").setAttribute("aria-pressed", String(state.technical));
-  if (state.technical) setPanel(true);
   if (!state.technical && state.signalEnabled) { state.signalEnabled = false; updateSignalUI(); drawImage(); }
 }
 $("detailsButton").addEventListener("click", () => {
@@ -437,6 +439,8 @@ $("detailsButton").addEventListener("click", () => {
   applyTechnical();
 });
 applyTechnical();
+// Open the panel on load only where it sits beside the image; on phones it is a sheet that starts closed.
+if (state.technical && !window.matchMedia("(max-width: 740px)").matches) setPanel(true);
 
 function reset() {resetAppearance();resetTransform();state.signalEnabled=false;updateSignalUI();drawImage();}
 
