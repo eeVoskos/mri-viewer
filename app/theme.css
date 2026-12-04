@@ -35,7 +35,7 @@ input::placeholder{color:var(--muted)}
 button[aria-pressed=true]{background:var(--hover);color:var(--text);box-shadow:inset 0 -2px 0 var(--text-2)}
 .play-button[aria-pressed=true]{box-shadow:none}
 /* Fields: ringed */
-select,.number-input,.analysis-panel>select,.candidate-criteria>select{background:var(--surface-2);color:var(--text);border:0;box-shadow:inset 0 0 0 1px var(--ring)}
+select,.number-input,.analysis-panel>select,.candidate-criteria>select{background-color:var(--surface-2);color:var(--text);border:0;box-shadow:inset 0 0 0 1px var(--ring)}
 .search-box{border:0;background:var(--surface-2);box-shadow:inset 0 0 0 1px var(--ring)}
 .search-box:focus-within{outline:2px solid var(--accent);outline-offset:2px}
 kbd{background:var(--surface-2);border:0;color:var(--text-2);box-shadow:inset 0 0 0 1px var(--line)}
@@ -339,7 +339,7 @@ body:not(.sidebar-collapsed) .sidebar{position:fixed;left:0;top:56px;bottom:0;wi
 .playback select{min-height:34px}
 .orientation{font-size:12px;opacity:.85}
 /* ---- Analysis: images and tools scroll on their own, like the viewer ---- */
-@media(min-width:1101px){
+@media(min-width:1201px){
 body:has(.review-workspace){height:100dvh;overflow:hidden;display:flex;flex-direction:column}
 .review-workspace{flex:1;min-height:0;display:flex;flex-direction:column;padding:16px 28px 0;max-width:none}
 .review-heading{margin-bottom:12px}
@@ -349,7 +349,7 @@ body:has(.review-workspace){height:100dvh;overflow:hidden;display:flex;flex-dire
 .preparing{margin:8vh auto}
 }
 .text-button>.opt{font-size:inherit;margin:0}
-@media(min-width:1101px){.review-workspace{width:100%;margin:0}}
+@media(min-width:1201px){.review-workspace{width:100%;margin:0}}
 /* Tablets and small laptops: with the sequence list in a drawer there is room for the panel beside the image */
 @media(min-width:741px) and (max-width:1100px){
 .viewer-body:has(#sidePanel:not([hidden])){grid-template-columns:minmax(0,1fr) 320px!important}
@@ -408,7 +408,7 @@ body.study-failed .side-panel,body.study-failed .panel-scrim,body.study-failed .
 .candidate-actions{margin-top:6px}
 .slice-candidate-markers{height:24px}
 .slice-candidate-marker{height:24px;line-height:24px}
-@media(min-width:1101px){
+@media(min-width:1201px){
 .analysis-column{display:flex;flex-direction:column}
 .candidate-panel{order:1}.region-panel{order:2}.map-panel{order:3}
 .candidate-slice-navigation{position:sticky;bottom:0;z-index:4;background:var(--bg);padding:8px 0 10px;margin-top:8px;box-shadow:0 -1px 0 var(--line)}
@@ -423,7 +423,7 @@ dialog h3{font-size:14px;font-weight:600;margin:20px 0 4px;color:var(--text)}
 #stayButton{background:var(--primary);color:var(--on-primary);box-shadow:none;padding:8px 16px;border-radius:7px}
 #stayButton:hover{background:var(--primary-hover);color:var(--on-primary)}
 /* Regions and their curve come first: they are the main tool; candidates are the optional extra */
-@media(min-width:1101px){.region-panel{order:1}.candidate-panel{order:2}}
+@media(min-width:1201px){.region-panel{order:1}.candidate-panel{order:2}}
 .slice-candidate-marker.selected,.slice-candidate-marker.current-slice{box-shadow:none;background:transparent}
 .slice-candidate-marker.selected::before{height:12px;width:3px}
 /* ====== Round 5: control bar, failure, first screen, small screens, details ====== */
@@ -449,7 +449,7 @@ body.frame-failed .dock{visibility:hidden}
 .stats-details{margin-top:6px}
 .stats-details>summary{cursor:pointer;color:var(--text-2);font-size:13px;padding:8px 0;width:fit-content}
 .legend-bar{width:96px;height:10px}
-@media(min-width:1101px){
+@media(min-width:1201px){
 .phase-strip{position:sticky;top:0;z-index:3;background:var(--bg);padding-bottom:8px;margin-bottom:5px}
 .candidate-slice-navigation{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:20px}
 .candidate-slice-navigation .candidate-jumpbar{padding:0;min-height:0}
@@ -467,7 +467,6 @@ body.frame-failed .dock{visibility:hidden}
 .phase-choice span,.phase-choice strong{white-space:nowrap}
 }
 /* Details */
-[data-theme=light] .image-stage:focus-visible,[data-theme=light] .review-stage:focus-visible{outline-color:#17665a}
 .candidate-card.selected .text-button{box-shadow:inset 0 0 0 1px var(--text-2)}
 input[type=checkbox]{width:22px;height:22px}
 .group-count{min-width:16px;text-align:right}
@@ -481,3 +480,32 @@ input[type=checkbox]{width:22px;height:22px}
 .format-details>summary::after{content:"";display:inline-block;width:6px;height:6px;margin-left:9px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:translateY(-3px) rotate(45deg);transition:transform .15s}
 .format-details[open]>summary::after{transform:translateY(0) rotate(-135deg)}
 dialog .plain{font-size:14px;line-height:1.6;color:var(--text);margin:4px 0 8px}
+/* ====== Round 6: drawer, light-theme data, tablet Analysis, details ====== */
+/* Sequence drawer (741-1200px): a heading with a close button, a scrim, Esc and outside-click closing */
+.drawer-scrim{display:none}
+.sidebar-title{display:flex;align-items:center;justify-content:space-between}
+.sidebar-title h1{margin:0}
+#closeDrawer{display:none}
+@media(min-width:741px) and (max-width:1200px){
+.drawer-scrim:not([hidden]){display:block;position:fixed;inset:56px 0 0 0;background:rgba(0,0,0,.45);z-index:29}
+body:not(.sidebar-collapsed) #closeDrawer{display:inline-grid}
+}
+/* Tablet Analysis: one column below 1200px, regions first */
+@media(max-width:1200px){.review-grid{grid-template-columns:minmax(0,1fr)}}
+/* Control bar with the panel open: the panel keeps the same bottom inset as the bar */
+@media(min-width:741px){.side-panel{margin-bottom:14px}}
+/* Light-theme data and shared form details */
+#curveEmpty{text-wrap:balance}
+.pane-dot,.reference-dot,.phase-dot,.adc-dot,.t2-dot{background:var(--text-2)}
+.text-button[aria-pressed=true]{background:var(--select);color:var(--text);box-shadow:inset 0 0 0 1px var(--accent)}
+input[type=range]:focus-visible{outline:none}
+input[type=range]:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 3px var(--accent)}
+input[type=range]:focus-visible::-moz-range-thumb{box-shadow:0 0 0 3px var(--accent)}
+input[type=checkbox]:checked{background-color:var(--accent)}
+[data-theme=light] input[type=checkbox]:checked{background-color:var(--accent)}
+.image-stage:focus-visible,.review-stage:focus-visible{outline:2px solid #a8dbce;outline-offset:-3px}
+.overlay-top-right{top:16px}
+#retryReview{background:var(--primary);color:var(--on-primary);box-shadow:none;padding:10px 18px}
+#retryReview:hover{background:var(--primary-hover)}
+dialog .plain{margin:4px 0 12px}
+@media(max-width:740px){.series-list{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent)}}

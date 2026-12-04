@@ -402,6 +402,7 @@ function setSidebar(open) {
   const label = open ? "Hide sequence list" : "Show sequence list";
   $("sidebarToggle").setAttribute("aria-label", label);
   $("sidebarToggle").title = label;
+  $("drawerScrim").hidden = !open;
 }
 // On laptops and tablets the list is a drawer that starts closed so the image gets the width.
 if (drawerMode()) setSidebar(false);
@@ -413,13 +414,21 @@ function setPanel(open) {
 }
 $("panelButton").addEventListener("click", () => { const open = $("sidePanel").hidden; setPanel(open); if (open) $("closePanel").focus(); });
 document.addEventListener("keydown", event => {
+  if (event.key === "Escape" && drawerMode() && !document.body.classList.contains("sidebar-collapsed") && !document.querySelector("dialog[open]")) { closeDrawer(); return; }
   if (event.key === "Escape" && !$("sidePanel").hidden && !document.querySelector("dialog[open]")) { setPanel(false); $("panelButton").focus(); }
 });
 $("startMore").addEventListener("click", () => $("helpButton").click());
 $("panelScrim").addEventListener("click", () => { setPanel(false); $("panelButton").focus(); });
 $("closePanel").addEventListener("click", () => { setPanel(false); $("panelButton").focus(); });
 
-$("sidebarToggle").addEventListener("click", () => setSidebar(document.body.classList.contains("sidebar-collapsed")));
+$("sidebarToggle").addEventListener("click", () => {
+  const open = document.body.classList.contains("sidebar-collapsed");
+  setSidebar(open);
+  if (open && drawerMode()) $("closeDrawer").focus();
+});
+function closeDrawer() { setSidebar(false); $("sidebarToggle").focus(); }
+$("closeDrawer").addEventListener("click", closeDrawer);
+$("drawerScrim").addEventListener("click", closeDrawer);
 
 // First-run hint: shown until dismissed once on this device.
 const startSeen = () => { try { return localStorage.getItem("mri.start") === "1"; } catch { return false; } };

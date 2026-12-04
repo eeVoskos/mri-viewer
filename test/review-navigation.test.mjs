@@ -128,7 +128,7 @@ test('slice markers match slice coordinates, group shared slices and clear after
   assert.equal(rail.children[0].style.left,'0%');
   assert.equal(rail.children[2].style.left,'100%');
   assert.equal(rail.children[1].textContent,'2');
-  assert.match(rail.children[1].attrs['aria-label'],/C3, C6.*slice 5/);
+  assert.match(rail.children[1].attrs['aria-label'],/Suggestion 3, 6.*slice 5/);
   const existing=rail.children[1];
   h.context.candidateState.selected='C3';h.context.state.z=4;h.context.updateCandidateNav();
   assert.equal(rail.children[1],existing,'selection must not rebuild focused marker buttons');
