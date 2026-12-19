@@ -1,10 +1,15 @@
-// Static assets only: the Worker serves app/ and never sees any study data,
-// which is read and processed entirely in the visitor's browser.
+// Static assets + Markdown-for-Agents negotiation at / and /index.html.
+// The Worker never sees any MRI study data, which stays strictly in the visitor's browser RAM.
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "mri-viewer",
+  "main": "worker/index.js",
   "compatibility_date": "2026-11-01",
   // app/vendor is generated (gitignored); copy it before every deploy, including Cloudflare's Git builds.
   "build": { "command": "node scripts/vendor.mjs" },
-  "assets": { "directory": "./app" }
+  "assets": {
+    "directory": "./app",
+    "binding": "ASSETS",
+    "run_worker_first": ["/", "/index.html"]
+  }
 }

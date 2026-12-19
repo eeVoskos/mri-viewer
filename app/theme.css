@@ -13,14 +13,12 @@ button:disabled{opacity:.5}
 input::placeholder{color:var(--muted)}
 .app-header{border-bottom:0;background:var(--bg)}
 /* Neutral chrome: the logo disc and the privacy dot carry no accent */
-.brand-icon{color:var(--text-2)}
 .brand-light,.local-badge{color:var(--muted)}
 .local-badge span{background:var(--muted)}
 .header-actions{gap:10px}
 /* Primary: the only mint fill */
 .play-button{background:var(--primary);color:var(--on-primary);width:44px;height:40px;border-radius:20px;font-size:12px}
 .play-button:hover,.play-button[aria-pressed=true]{background:var(--primary-hover);color:var(--on-primary)}
-.open-button{padding:14px 28px;font-size:16px;border-radius:10px;width:auto;height:auto}
 /* Secondary: neutral, with a 3:1 ring */
 .text-button{border:0;background:transparent;color:var(--text);font-weight:500;box-shadow:inset 0 0 0 1px var(--ring)}
 .text-button:hover{background:var(--hover);filter:none}
@@ -98,13 +96,6 @@ dialog code{background:var(--surface)}
 .help-note{background:var(--surface);color:var(--text-2)}
 .shortcut-list>div{border-bottom-color:var(--line)}
 /* Open screen */
-.open-lead{color:var(--text-2)}
-.open-status.error{color:var(--text);background:var(--surface);padding:8px 12px;border-radius:7px;width:fit-content}
-.format{border:0;background:var(--surface)}
-.format ul{color:var(--text-2)}
-.format code{background:var(--surface-2)}
-.format-details summary{color:var(--text-2);text-decoration:underline;text-underline-offset:3px}
-.open-progress{accent-color:var(--primary)}
 @media(max-width:740px){.image-stage{height:52dvh}}
 /* Review page: same roles */
 .mode-nav a[aria-current=page]{background:var(--hover);color:var(--text)}
@@ -122,8 +113,7 @@ dialog code{background:var(--surface)}
 .app-header{height:56px;padding:0 20px}
 .brand{gap:10px}
 .brand strong{font-size:18px;letter-spacing:-.02em}
-.brand-mark{width:26px;height:26px;flex:none;fill:none;stroke:currentColor;stroke-width:2;color:var(--text-2)}
-.brand-mark circle{fill:currentColor;fill-opacity:.3}
+.brand-logo{width:28px;height:28px;flex:none;display:block}
 .heading-main{display:flex;align-items:flex-start;gap:12px;min-width:0}
 .heading-main .icon-button{margin-top:6px;flex:none}
 #sidebarToggle svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.6}
@@ -359,7 +349,6 @@ body:has(.review-workspace){height:100dvh;overflow:hidden;display:flex;flex-dire
 .preparing>a{color:var(--text-2)}
 /* ====== Round 4: Analysis workspace, help, phones, failure and control polish ====== */
 .app-header{padding:0 28px}
-.open-main{margin:56px 28px 64px;width:min(720px,100% - 56px)}
 .header-actions .icon-button{border:1px solid var(--ring)}
 [data-theme=light] #themeToggle svg{transform:scaleX(-1)}
 summary:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:4px}
@@ -473,12 +462,6 @@ input[type=checkbox]{width:22px;height:22px}
 .group-head::after{transform:rotate(45deg);translate:0 -2px}
 .group-head[aria-expanded=false]::after{transform:rotate(-45deg);translate:-2px 0}
 .group-label{color:inherit}
-.open-main{margin:56px auto 64px;width:min(720px,100% - 48px)}
-.format-note{font-size:14px;color:var(--text-2)}
-.format-details>summary{list-style:none;padding:10px 0}
-.format-details>summary::-webkit-details-marker{display:none}
-.format-details>summary::after{content:"";display:inline-block;width:6px;height:6px;margin-left:9px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:translateY(-3px) rotate(45deg);transition:transform .15s}
-.format-details[open]>summary::after{transform:translateY(0) rotate(-135deg)}
 dialog .plain{font-size:14px;line-height:1.6;color:var(--text);margin:4px 0 8px}
 /* ====== Round 6: drawer, light-theme data, tablet Analysis, details ====== */
 /* Sequence drawer (741-1200px): a heading with a close button, a scrim, Esc and outside-click closing */
@@ -509,3 +492,11 @@ input[type=checkbox]:checked{background-color:var(--accent)}
 #retryReview:hover{background:var(--primary-hover)}
 dialog .plain{margin:4px 0 12px}
 @media(max-width:740px){.series-list{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent)}}
+
+/* ====== Landing page (open screen): keeps its own dark look, whatever theme the app is in ====== */
+.open-screen{color-scheme:dark;color:#e8eeef;--bg:#11171b;--surface:#1a2228;--surface-2:#242f37;--hover:#2d3a43;--line:#2f3c45;--ring:#6a7d86;--text:#e8eeef;--text-2:#c4d0d5;--muted:#9aabb2;--accent:#a8dbce;--primary:#a8dbce;--on-primary:#0f2a25;--primary-hover:#c2eddf;--panel:#182025;--panel2:#1d272c}
+.open-screen .landing-header{position:sticky;top:0;z-index:10;background:#11171be6;border-bottom:1px solid var(--line)}
+.open-screen .open-button{width:auto;height:auto;border-radius:9px;padding:13px 24px;font-size:14.5px;background:var(--accent);color:#0f2622;box-shadow:0 8px 24px #00000045}
+.open-screen .open-button:hover{background:#c2eddf}
+.open-screen .brand-logo{width:32px;height:32px}
+.open-screen summary:focus-visible{outline:2px solid var(--accent);outline-offset:3px}

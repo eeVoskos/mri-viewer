@@ -3,45 +3,223 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#11171b"><link rel="icon" href="data:,"><script src="theme.js"></script>
-  <title>MRI viewer · Open a study</title>
+  <meta name="theme-color" content="#11171b">
+  <title>MRI Viewer · Private In-Browser DICOM Study Explorer</title>
+  <meta name="description" content="Inspect your DICOM MRI study locally in your browser. 100% local RAM, zero server uploads, zero AI or LLMs, with a universal image browser and experimental breast DCE-MRI quantitative workspace.">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="MRI Viewer">
+  <meta property="og:title" content="MRI Viewer · Inspect your MRI study locally—without uploading a single byte">
+  <meta property="og:description" content="Private in-browser DICOM viewer. Decoded strictly in local browser memory—zero server uploads, zero AI, wiped when you close the tab.">
+  <meta property="og:image" content="/og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="MRI Viewer — Private in-browser DICOM viewer with synthetic axial brain MRI preview">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="MRI Viewer · Private In-Browser DICOM Viewer">
+  <meta name="twitter:description" content="Inspect DICOM MRI scans locally in browser RAM. Zero server uploads, zero AI/LLMs, strict CSP.">
+  <meta name="twitter:image" content="/og-image.png">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="favicon-32x32.png" sizes="32x32" type="image/png">
+  <link rel="icon" href="favicon-16x16.png" sizes="16x16" type="image/png">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="manifest" href="site.webmanifest">
+  <link rel="alternate" type="text/markdown" href="/llms.txt" title="Markdown documentation for AI agents">
   <link rel="stylesheet" href="viewer.css">
   <link rel="stylesheet" href="shell.css">
+  <script src="theme.js"></script>
   <link rel="stylesheet" href="theme.css">
   <script src="shell.js" defer></script>
 </head>
 <body>
   <div id="openScreen" class="open-screen">
-    <header class="app-header"><div class="header-left"><div class="brand"><svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><rect x="4" y="4" width="24" height="24" rx="7"/><circle cx="16" cy="16" r="6"/></svg><strong>MRI<span class="brand-light"> / viewer</span></strong></div></div><div class="header-actions"><span class="status-chip" title="Your files stay on this computer"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="4" y="9" width="12" height="8" rx="2"/><path d="M7 9V6.5a3 3 0 0 1 6 0V9"/></svg><span class="chip-text">Runs in this browser</span></span><span class="header-divider" aria-hidden="true"></span><button id="themeToggle" class="icon-button" type="button" aria-pressed="false" aria-label="Switch to light theme" title="Switch to light theme"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path class="fill" d="M10 3a7 7 0 0 1 0 14z"/></svg></button></div></header>
+    <header class="app-header landing-header">
+      <div class="brand">
+        <img src="assets/logo.svg" alt="" class="brand-logo" width="32" height="32">
+        <strong>MRI<span class="brand-light"> / viewer</span></strong>
+      </div>
+      <div class="landing-header-right">
+        <nav class="landing-nav" aria-label="Page sections">
+          <a href="#how-it-works">How it works</a>
+          <a href="#features">Features</a>
+          <a href="#formats">Formats</a>
+        </nav>
+        <span class="local-badge"><span></span>Runs locally in this browser</span>
+      </div>
+    </header>
+
     <main class="open-main">
-      <h1>Choose the folder with your MRI files.</h1>
-      <p class="open-lead">Your files are read by this browser tab and never leave your computer. Nothing is uploaded or sent anywhere.</p>
-      <div class="open-actions"><button id="openFolder" class="play-button open-button" type="button">Open study folder</button><input id="folderInput" type="file" webkitdirectory multiple hidden></div>
-      <progress id="openProgress" class="open-progress" max="1" value="0" aria-label="Reading files" hidden></progress>
-      <p id="openStatus" class="open-status" role="status" aria-live="polite"></p>
-      <section class="format" aria-labelledby="formatTitle">
-        <h2 id="formatTitle">What folder should I choose?</h2>
-        <ul>
-          <li><strong>The whole study folder</strong> as it came on your CD, USB stick or download. It usually contains a <code>DICOMDIR</code> file and folders such as <code>DIR000</code>. Subfolders are searched automatically.</li>
-          <li><strong>Any MRI study in DICOM format</strong>, the standard medical image format. Files that are not images are ignored.</li>
-        </ul>
-        <details class="format-details">
-          <summary>Technical requirements</summary>
-          <ul>
-          <li><strong>DICOM files</strong> (DICOM Part 10, with the standard <code>DICM</code> header), with any file extension. Pixel data must be uncompressed or JPEG 2000.</li>
-          <li><strong>Image browser:</strong> works with any study: grayscale and 8-bit color series, single- or multi-frame.</li>
-          <li><strong>Analysis</strong> (experimental quantitative workspace for breast DCE-MRI) also needs:
-            <ul>
-              <li>three or more original dynamic T1 acquisitions sharing one series description containing <code>dynaviews</code>, on the same slice grid;</li>
-              <li>an ADC map whose description ends in <code>_adc</code>;</li>
-              <li>a water-sensitive T2 series whose description starts with <code>t2_</code> and ends in <code>_w</code>.</li>
+      <section class="hero" aria-labelledby="heroTitle">
+        <div class="hero-copy">
+          <div class="eyebrow hero-eyebrow">PRIVATE BY DESIGN · ZERO SERVERS · ZERO AI</div>
+          <h1 id="heroTitle">Inspect your MRI study locally—without uploading a single byte.</h1>
+          <p class="open-lead">Explore DICOM MRI sequences right from your clinic CD, USB drive, or downloaded folder. Every slice stays strictly in local browser memory—nothing is ever uploaded to a server or sent to an LLM/AI—and closing the tab wipes everything.</p>
+          <div class="open-actions">
+            <button id="openFolder" class="play-button open-button" type="button">
+              <svg class="button-icon" width="18" height="18" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                <path d="M2.5 5.5A1.5 1.5 0 0 1 4 4h3.9a1.5 1.5 0 0 1 1.06.44l1.12 1.12c.28.28.66.44 1.06.44H16A1.5 1.5 0 0 1 17.5 7.5v7A1.5 1.5 0 0 1 16 16H4a1.5 1.5 0 0 1-1.5-1.5v-9Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+              </svg>
+              <span>Open study folder</span>
+            </button>
+            <input id="folderInput" type="file" webkitdirectory multiple hidden>
+          </div>
+          <p id="openStatus" class="open-status" role="status" aria-live="polite"></p>
+          <p class="hero-reassurance">Works with clinic CDs, USB sticks &amp; downloaded folders · Subfolders auto-detected</p>
+        </div>
+
+        <figure class="hero-figure">
+          <div class="hero-frame">
+            <img src="assets/hero-visual.webp" alt="Synthetic axial brain MRI framed inside a geometric clinical coordinate reticle" width="1200" height="900" fetchpriority="high" decoding="async">
+          </div>
+          <figcaption class="hero-caption">Synthetic MRI preview · Zero patient data · Offline-ready</figcaption>
+        </figure>
+      </section>
+
+      <section class="trust-strip" aria-label="Privacy guarantees">
+        <article class="trust-card">
+          <div class="trust-card-head">
+            <svg class="trust-icon" width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+              <rect x="4.5" y="4.5" width="11" height="11" rx="2" stroke="currentColor" stroke-width="1.5"/>
+              <rect x="7.5" y="7.5" width="5" height="5" rx="0.8" fill="currentColor"/>
+              <path d="M7.5 2.5v2M12.5 2.5v2M7.5 15.5v2M12.5 15.5v2M2.5 7.5h2M2.5 12.5h2M15.5 7.5h2M15.5 12.5h2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+            </svg>
+            <h2>100% Local Browser Memory</h2>
+          </div>
+          <p>Decoded in an isolated browser Web Worker; closing the tab discards everything from RAM.</p>
+        </article>
+
+        <article class="trust-card">
+          <div class="trust-card-head">
+            <svg class="trust-icon" width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+              <path d="M10 2.5 4 5v4.6c0 4.05 2.56 7.72 6 8.9 3.44-1.18 6-4.85 6-8.9V5l-6-2.5Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+              <path d="m7.5 10.2 1.7 1.7 3.5-3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <h2>Zero Server Uploads</h2>
+          </div>
+          <p>Static files only, enforced by a strict <code>default-src 'self'</code> CSP you can verify in DevTools Network.</p>
+        </article>
+
+        <article class="trust-card">
+          <div class="trust-card-head">
+            <svg class="trust-icon" width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+              <circle cx="10" cy="10" r="7.25" stroke="currentColor" stroke-width="1.5"/>
+              <path d="m5 15 10-10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+            </svg>
+            <h2>Zero AI · Zero LLMs</h2>
+          </div>
+          <p>No cloud models, no telemetry, no analytics. Your medical scans are never sent to any AI.</p>
+        </article>
+      </section>
+
+      <section id="how-it-works" class="landing-section" aria-labelledby="howTitle">
+        <div class="section-heading">
+          <div class="eyebrow">ONBOARDING</div>
+          <h2 id="howTitle">How it works</h2>
+        </div>
+        <ol class="steps-grid">
+          <li class="step-card">
+            <span class="step-number">01</span>
+            <h3>Choose your study folder</h3>
+            <p>Pick the entire folder from your imaging CD, USB stick, or clinic download (usually containing <code>DICOMDIR</code> and subfolders like <code>DIR000</code>).</p>
+          </li>
+          <li class="step-card">
+            <span class="step-number">02</span>
+            <h3>Browse &amp; inspect locally</h3>
+            <p>Scroll slices, play sequences, adjust contrast/windowing, zoom/pan, export PNGs, or open the quantitative workspace.</p>
+          </li>
+          <li class="step-card">
+            <span class="step-number">03</span>
+            <h3>Close tab to erase</h3>
+            <p>No sign-up, no storage, no trace left behind once the tab closes.</p>
+          </li>
+        </ol>
+      </section>
+
+      <section id="features" class="landing-section" aria-labelledby="featuresTitle">
+        <div class="section-heading">
+          <div class="eyebrow">CAPABILITIES</div>
+          <h2 id="featuresTitle">What you can do</h2>
+        </div>
+        <div class="features-grid">
+          <article class="feature-card">
+            <div class="feature-card-top">
+              <span class="feature-tag">Any MRI Study</span>
+              <h3>Universal DICOM Image Browser</h3>
+            </div>
+            <p>Open standard multi-series MRI folders immediately with physical aspect ratio and DICOM patient orientation preserved.</p>
+            <ul class="feature-list">
+              <li>Grayscale (8/16-bit) &amp; 8-bit RGB, single- or multi-frame, uncompressed or JPEG 2000</li>
+              <li>Sequence search &amp; category filters (T1, T2, Diffusion, Maps)</li>
+              <li>Smooth slice playback, window/level presets, keyboard shortcuts (<kbd>?</kbd>), and PNG export</li>
             </ul>
-            These names follow one scanner vendor's protocol. For other studies the Analysis tab is not shown.</li>
-          </ul>
+          </article>
+
+          <article class="feature-card feature-card-experimental">
+            <div class="feature-card-top">
+              <span class="feature-tag feature-tag-amber">Experimental · Breast DCE-MRI</span>
+              <h3>Analysis workspace</h3>
+            </div>
+            <p>Synchronize dynamic contrast phases with diffusion and T2 anatomy directly in your browser using WebAssembly.</p>
+            <ul class="feature-list">
+              <li>Linked 4-pane comparison (Reference, Dynamic Phase + signal-change map, Linked ADC, Linked T2)</li>
+              <li>In-browser WebAssembly 3D rigid motion correction (<code>elastix</code> via <code>itk-wasm</code>)</li>
+              <li>Circular ROI time-intensity curves, experimental candidate prompts, and CSV export</li>
+            </ul>
+          </article>
+        </div>
+      </section>
+
+      <section id="formats" class="landing-section formats-section" aria-labelledby="formatsTitle">
+        <div class="section-heading">
+          <div class="eyebrow">SPECIFICATIONS</div>
+          <h2 id="formatsTitle">Supported formats &amp; protocol details</h2>
+        </div>
+
+        <details class="format-details">
+          <summary>
+            <span>Folder structure, DICOM encodings &amp; quantitative protocol requirements</span>
+            <span class="summary-hint">Inspect technical specs</span>
+          </summary>
+          <div class="format-details-body">
+            <div class="format-columns">
+              <div>
+                <h3>Folder &amp; DICOM support (all studies)</h3>
+                <ul>
+                  <li><strong>Whole study folder:</strong> select the root folder from your CD, USB stick, or clinic archive (often containing <code>DICOMDIR</code> and subfolders such as <code>DIR000</code>). Subfolders are scanned automatically; non-DICOM files and hidden metadata are ignored.</li>
+                  <li><strong>DICOM Part 10:</strong> standard files with the <code>DICM</code> preamble, regardless of file extension.</li>
+                  <li><strong>Transfer syntaxes:</strong> uncompressed little-endian and JPEG 2000 (lossless or lossy).</li>
+                  <li><strong>Pixel formats:</strong> 8/16-bit grayscale (rescale slope/intercept applied, <code>MONOCHROME1</code> auto-inverted) and 8-bit RGB, single-frame or multi-frame.</li>
+                </ul>
+              </div>
+              <div>
+                <h3>Analysis (experimental breast DCE-MRI)</h3>
+                <ul>
+                  <li><strong>Dynamic T1 phases:</strong> three or more original (<code>ImageType</code> includes <code>ORIGINAL</code>) dynamic T1 acquisitions sharing a series description containing <code>dynaviews</code> (excluding <code>test</code>) on matching slice grids.</li>
+                  <li><strong>Diffusion map:</strong> an ADC series whose description ends in <code>_adc</code>.</li>
+                  <li><strong>Water-sensitive T2:</strong> a T2 series whose description starts with <code>t2_</code> and ends in <code>_w</code>.</li>
+                  <li><strong>Vendor note:</strong> these series patterns follow one scanner vendor’s breast protocol; studies named differently still open cleanly in the Universal DICOM Image Browser.</li>
+                </ul>
+              </div>
+            </div>
+          </div>
         </details>
-        <p class="format-note">This is a personal browsing tool, not a certified diagnostic viewer. It does not interpret findings. A radiologist must interpret your study.</p>
+
+        <div class="medical-disclaimer" role="note">
+          <span class="disclaimer-icon" aria-hidden="true">ⓘ</span>
+          <p><strong>Medical disclaimer:</strong> Personal browsing tool, not a certified diagnostic viewer. It does not interpret findings. A qualified radiologist must interpret your study.</p>
+        </div>
       </section>
     </main>
+
+    <footer class="landing-footer">
+      <div class="landing-footer-inner">
+        <p class="footer-attribution">Vibe coded with ❤️ by <a href="https://stheo.dev" target="_blank" rel="noopener noreferrer">stheo.dev</a></p>
+        <nav class="footer-links" aria-label="Project links">
+          <a href="https://github.com/eeVoskos/mri-viewer" target="_blank" rel="noopener noreferrer">GitHub</a>
+          <a href="/llms.txt">llms.txt</a>
+          <a href="https://github.com/eeVoskos/mri-viewer/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT License</a>
+        </nav>
+      </div>
+    </footer>
   </div>
   <iframe id="workspace" title="MRI workspace" hidden></iframe>
 </body>
