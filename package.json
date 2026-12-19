@@ -20,6 +20,6 @@
   },
   "devDependencies": {
     "electron": "^45.6.0",
-    "wrangler": "^4.170.0"
+    "wrangler": "^4.176.0"
   }
 }
