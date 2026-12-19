@@ -1,0 +1,6 @@
+# MRI Viewer — Private In-Browser DICOM Study Explorer
+# Markdown documentation for AI agents: /llms.txt
+
+User-agent: *
+Content-Signal: ai-train=yes, search=yes, ai-input=yes
+Allow: /

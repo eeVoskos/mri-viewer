@@ -1,0 +1,61 @@
+---
+title: MRI Viewer
+description: Private, in-browser DICOM MRI viewer with a universal study browser and an experimental breast DCE-MRI quantitative review workspace. 100% local browser RAM, zero server uploads, zero AI/LLMs.
+---
+
+# MRI Viewer
+
+> MRI Viewer is a free, open-source, strictly local DICOM MRI viewer that runs entirely inside the user's browser tab (or offline via Electron). Medical scan files stay exclusively in local browser RAM—zero bytes are ever uploaded to a server or sent to any AI/LLM, and closing the tab erases everything.
+
+**Medical Disclaimer:** MRI Viewer is a personal browsing and research visualization tool, **not** a certified diagnostic medical device. It does not interpret findings, detect lesions, or replace clinical radiology software. A qualified radiologist must interpret every medical imaging study.
+
+## Privacy & Zero-External-Request Architecture
+
+- **100% Local Browser Memory:** Study folders opened via the File System Access API (`showDirectoryPicker`) or directory `<input>` fallback are parsed and decoded inside an isolated browser Web Worker (`app/engine/worker.js`). Closing the browser tab immediately releases all pixel and metadata buffers from RAM.
+- **Zero Server Uploads:** The Cloudflare Worker serves static application assets only (`HTML`, `CSS`, `JS`, `WASM`, icons, and `/llms.txt`). Study files never leave the user's machine.
+- **Strict Content Security Policy (CSP):** Enforced via `app/_headers` with `default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self' data: blob:; img-src 'self' blob: data:; style-src 'self'; worker-src 'self'; frame-src 'self'; frame-ancestors 'self'; object-src 'none'; base-uri 'none'; form-action 'none'`. No inline scripts, no inline styles, no external fonts, no CDNs, and no analytics or telemetry.
+- **Zero AI / Zero LLMs:** No cloud inference, no machine-learning API calls, and no data collection. All image rendering and mathematical computations are deterministic client-side algorithms.
+
+## Supported Folder & DICOM Formats
+
+- **Study Folder Selection:** Accepts an entire study root directory from a clinic CD, USB stick, or downloaded archive (commonly containing `DICOMDIR` and subdirectories such as `DIR000`). Subdirectories are traversed automatically; non-DICOM files and hidden OS metadata are ignored.
+- **Container Format:** DICOM Part 10 files containing the standard `DICM` preamble, with any file extension (or no extension).
+- **Transfer Syntaxes:** Uncompressed little-endian and JPEG 2000 (lossless and lossy, decoded locally via `@cornerstonejs/codec-openjpeg` WebAssembly).
+- **Pixel Encodings:** 8-bit and 16-bit grayscale (with DICOM rescale slope/intercept applied and `MONOCHROME1` automatically inverted for display) as well as 8-bit RGB, across both single-frame and multi-frame instances.
+
+## Core Capabilities
+
+### 1. Universal DICOM Image Browser (`app/viewer.html`)
+
+Works with any compatible MRI study regardless of anatomical region or scanner vendor:
+
+- Automatic sequence grouping with human-readable titles, series numbers, and thumbnail previews.
+- Instant sequence search and modality/contrast category filters (`All`, `T1`, `T2`, `Diffusion`, `Maps`).
+- Smooth slice scrolling, frame-rate-selectable cine playback (`2`, `5`, `10 fps`), zoom/pan, grayscale inversion, brightness/contrast windowing (`Auto` pixel-range and `Original` DICOM window presets), physical pixel-spacing aspect ratio, and DICOM patient orientation markers (`L`/`R`/`A`/`P`/`S`/`I`).
+- Experimental per-slice high-intensity percentile overlay (`90th`–`99.9th` percentile) for visual brightness exploration (not a tissue classifier).
+- Keyboard shortcuts (`?` help dialog) and one-click PNG export of the current view.
+
+### 2. Experimental Quantitative Review Workspace (`app/review.html`)
+
+Designed for breast DCE-MRI studies following a compatible dynamic protocol:
+
+- **Protocol Requirements:**
+  - Three or more `ORIGINAL` dynamic T1 acquisitions sharing a series description containing `dynaviews` (excluding `test`) on identical slice grids.
+  - A diffusion ADC map whose series description ends in `_adc`.
+  - A water-sensitive T2 series whose description starts with `t2_` and ends in `_w`.
+  - At least four dynamic phases on an axial LPS grid for experimental candidate screening.
+- **Synchronized 4-Pane Comparison:** Displays Reference (Phase 1), Selected Dynamic Phase (with optional percent signal-change map, subtraction map, or alignment checkerboard), geometry-linked ADC, and geometry-linked water-sensitive T2.
+- **In-Browser 3D Rigid Motion Correction:** Runs 3-level Euler mutual-information registration in WebAssembly using `elastix` via `@itk-wasm/elastix`, with engineering bounds checks (`≤ 15 mm` corner displacement, `≤ 5°` rotation, mutual-information verification).
+- **Circular ROIs & Time-Intensity Curves:** Up to four millimeter-scaled 2D circular regions evaluated over a common valid-pixel mask across phases, with CSV export including provenance metadata.
+- **Experimental Candidate Prompts:** Unvalidated heuristic screening combining smoothed early post-contrast enhancement (`P2`–`P3` vs. `P1`) and within-study relative ADC percentiles to suggest up to 12 slice locations for visual review.
+
+## Offline Desktop App (Electron)
+
+MRI Viewer also runs completely offline as a desktop application (`npm run electron`). `electron/main.js` serves `app/` from a random `127.0.0.1` loopback port with the exact same CSP and cancels all outbound network requests via `session.defaultSession.webRequest.onBeforeRequest`.
+
+## Links & Attribution
+
+- **Source Code:** [https://github.com/eeVoskos/mri-viewer](https://github.com/eeVoskos/mri-viewer)
+- **Creator:** [stheo.dev](https://stheo.dev)
+- **License:** [MIT License](https://github.com/eeVoskos/mri-viewer/blob/main/LICENSE)
+- **Agent Documentation:** `/llms.txt` (also served at `/` via HTTP `Accept: text/markdown` content negotiation)
