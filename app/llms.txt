@@ -1,6 +1,6 @@
 ---
 title: MRI Viewer
-description: Private, in-browser DICOM MRI viewer with a universal study browser and an experimental breast DCE-MRI quantitative review workspace. 100% local browser RAM, zero server uploads, zero AI/LLMs.
+description: Private, in-browser DICOM MRI viewer with a universal study browser and an experimental breast DCE-MRI Analysis workspace. 100% local browser RAM, zero server uploads, zero AI/LLMs.
 ---
 
 # MRI Viewer
@@ -34,8 +34,9 @@ Works with any compatible MRI study regardless of anatomical region or scanner v
 - Smooth slice scrolling, frame-rate-selectable cine playback (`2`, `5`, `10 fps`), zoom/pan, grayscale inversion, brightness/contrast windowing (`Auto` pixel-range and `Original` DICOM window presets), physical pixel-spacing aspect ratio, and DICOM patient orientation markers (`L`/`R`/`A`/`P`/`S`/`I`).
 - Experimental per-slice high-intensity percentile overlay (`90th`–`99.9th` percentile) for visual brightness exploration (not a tissue classifier).
 - Keyboard shortcuts (`?` help dialog) and one-click PNG export of the current view.
+- Dark theme by default with a light theme toggle (stored only in `localStorage`), a collapsible sequence list, and an "Adjust and details" panel for brightness, contrast and technical information.
 
-### 2. Experimental Quantitative Review Workspace (`app/review.html`)
+### 2. Experimental Analysis Workspace (`app/review.html`, the "Analysis" tab)
 
 Designed for breast DCE-MRI studies following a compatible dynamic protocol:
 
@@ -47,7 +48,7 @@ Designed for breast DCE-MRI studies following a compatible dynamic protocol:
 - **Synchronized 4-Pane Comparison:** Displays Reference (Phase 1), Selected Dynamic Phase (with optional percent signal-change map, subtraction map, or alignment checkerboard), geometry-linked ADC, and geometry-linked water-sensitive T2.
 - **In-Browser 3D Rigid Motion Correction:** Runs 3-level Euler mutual-information registration in WebAssembly using `elastix` via `@itk-wasm/elastix`, with engineering bounds checks (`≤ 15 mm` corner displacement, `≤ 5°` rotation, mutual-information verification).
 - **Circular ROIs & Time-Intensity Curves:** Up to four millimeter-scaled 2D circular regions evaluated over a common valid-pixel mask across phases, with CSV export including provenance metadata.
-- **Experimental Candidate Prompts:** Unvalidated heuristic screening combining smoothed early post-contrast enhancement (`P2`–`P3` vs. `P1`) and within-study relative ADC percentiles to suggest up to 12 slice locations for visual review.
+- **Experimental Suggestions (unvalidated):** Unvalidated heuristic screening combining smoothed early post-contrast enhancement (`P2`–`P3` vs. `P1`) and within-study relative ADC percentiles to suggest up to 12 slice locations for visual review. Suggestions are prompts to look, not findings, scores or BI-RADS assessments.
 
 ## Offline Desktop App (Electron)
 

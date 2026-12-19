@@ -2,7 +2,7 @@
   "name": "mri-viewer",
   "version": "0.1.0",
   "private": true,
-  "description": "Private, in-browser DICOM MRI viewer with an experimental quantitative review workspace. Runs on Cloudflare Workers (static) or offline in Electron.",
+  "description": "Private, in-browser DICOM MRI viewer with an experimental Analysis workspace. Runs on Cloudflare Workers (static) or offline in Electron.",
   "license": "MIT",
   "type": "module",
   "main": "electron/main.js",
