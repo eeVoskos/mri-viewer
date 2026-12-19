@@ -8,7 +8,7 @@
   "main": "electron/main.js",
   "scripts": {
     "vendor": "node scripts/vendor.mjs",
-    "test": "node --test test/",
+    "test": "node --test \"test/*.test.mjs\"",
     "dev": "npm run vendor && wrangler dev",
     "deploy": "npm run vendor && wrangler deploy",
     "electron": "npm run vendor && electron ."
