@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import {existsSync} from "node:fs";
 import {readFile} from "node:fs/promises";
 import path from "node:path";
 import {fileURLToPath} from "node:url";
@@ -109,11 +110,35 @@ test("HTML pages preserve strict CSP compliance, shell IDs, and brand assets", a
   }
 
   const indexHtml = await readFile(path.join(root, "app", "index.html"), "utf8");
-  for (const id of ["openScreen", "openFolder", "folderInput", "openStatus", "workspace"]) {
+  for (const id of ["openScreen", "openFolder", "folderInput", "openProgress", "openStatus", "workspace"]) {
     assert.match(indexHtml, new RegExp(`id="${id}"`), `index.html missing #${id}`);
   }
 
   const robots = await readFile(path.join(root, "app", "robots.txt"), "utf8");
   assert.match(robots, /Content-Signal:\s*ai-train=yes,\s*search=yes,\s*ai-input=yes/);
   assert.match(robots, /\/llms\.txt/);
+});
+
+test("shell.js DOM lookups exist in index.html and internal tooling files are absent", async () => {
+  const [shellJs, indexHtml] = await Promise.all([
+    readFile(path.join(root, "app", "shell.js"), "utf8"),
+    readFile(path.join(root, "app", "index.html"), "utf8"),
+  ]);
+
+  const referencedIds = new Set();
+  for (const match of shellJs.matchAll(/(?:\$|getElementById)\(\s*["']([^"']+)["']\s*\)/g)) {
+    referencedIds.add(match[1]);
+  }
+
+  for (const expectedId of ["openProgress", "openStatus", "openFolder", "folderInput", "openScreen", "workspace"]) {
+    assert.ok(referencedIds.has(expectedId), `expected app/shell.js to reference #${expectedId}`);
+  }
+
+  for (const id of referencedIds) {
+    assert.match(indexHtml, new RegExp(`\\bid=["']${id}["']`), `app/index.html missing #${id} referenced in app/shell.js`);
+  }
+
+  for (const internalFile of ["CLAUDE.md", "PRODUCT.md"]) {
+    assert.equal(existsSync(path.join(root, internalFile)), false, `${internalFile} must not exist in repo root`);
+  }
 });

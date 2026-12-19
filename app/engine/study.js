@@ -18,15 +18,15 @@ export function describe(description, color) {
   for (const [suffix, label] of [["_wi", "Wash-in"], ["_wo", "Wash-out"], ["_ttp", "Time to peak"], ["_pei", "Enhancement integral"]])
     if (name.endsWith(suffix)) return [label + (color ? " · color" : ""), "Maps", plane];
   if (name.includes("mip")) return ["Subtraction · Projection", "Projection", plane];
-  if (name.includes("_sub")) return ["T1 · Subtraction", "Dynamic", plane];
-  if (name.includes("test")) return ["T1 · Dynamic test", "Dynamic", plane];
-  if (name.includes("dyn")) return ["T1 · Dynamic", "Dynamic", plane];
+  if (name.includes("_sub")) return ["Subtraction", "Dynamic", plane];
+  if (name.includes("test")) return ["Contrast · test run", "Dynamic", plane];
+  if (name.includes("dyn")) return ["Contrast", "Dynamic", plane];
   return [description || "Unnamed sequence", "Other", plane];
 }
 
 // records: header records from dicom.js. Returns the public study and per-series frame sources.
 export function buildStudy(records, fileCount, nonImageFiles) {
-  if (!records.length) throw new Error("No DICOM images were found in this folder.");
+  if (!records.length) throw new Error("No MRI images were found in this folder. Choose the folder from your imaging CD, USB stick or download; it usually contains a DICOMDIR file.");
   const groups = new Map();
   for (const r of records) {
     if (!groups.has(r.uid)) groups.set(r.uid, []);
@@ -48,6 +48,20 @@ export function buildStudy(records, fileCount, nonImageFiles) {
     sources[id] = locations;
     series.push({id, number: first.seriesNumber, title, description, category, plane, color, frames});
   });
+  // Repeated acquisitions share a title; number them in series order so patients can tell them apart.
+  // A subtraction is not a phase of its own (subtraction 1 pairs with phase 2), so it gets a plain count.
+  for (const [base, label] of [["Contrast", "Contrast · phase"], ["Subtraction", "Subtraction"]]) {
+    const repeats = series.filter(s => s.title === base);
+    if (repeats.length > 1) repeats.forEach((s, i) => { s.title = `${label} ${i + 1} of ${repeats.length}`; });
+  }
+  // Still-identical titles (e.g. the same protocol in two planes) get the plane, then a number if needed.
+  const titled = new Map();
+  for (const s of series) titled.set(s.title, [...(titled.get(s.title) ?? []), s]);
+  for (const same of titled.values()) {
+    if (same.length < 2) continue;
+    const planes = new Set(same.map(s => s.plane));
+    same.forEach((s, i) => { s.title += planes.size === same.length ? ` · ${s.plane.toLowerCase()}` : ` · ${i + 1} of ${same.length}`; });
+  }
   const preferred = series.find(s => s.title.includes("High resolution") && s.plane === "Axial") ?? series.find(s => !s.color && s.frames.length > 1) ?? series[0];
   return [{series, defaultSeries: preferred.id, fileCount, imageCount: series.reduce((n, s) => n + s.frames.length, 0), nonImageFiles}, sources];
 }

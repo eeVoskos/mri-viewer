@@ -26,6 +26,8 @@
   <link rel="alternate" type="text/markdown" href="/llms.txt" title="Markdown documentation for AI agents">
   <link rel="stylesheet" href="viewer.css">
   <link rel="stylesheet" href="shell.css">
+  <script src="theme.js"></script>
+  <link rel="stylesheet" href="theme.css">
   <script src="shell.js" defer></script>
 </head>
 <body>
@@ -48,7 +50,6 @@
     <main class="open-main">
       <section class="hero" aria-labelledby="heroTitle">
         <div class="hero-copy">
-          <div class="eyebrow hero-eyebrow">PRIVATE BY DESIGN · ZERO SERVERS · ZERO AI</div>
           <h1 id="heroTitle">Inspect your MRI study locally—without uploading a single byte.</h1>
           <p class="open-lead">Explore DICOM MRI sequences right from your clinic CD, USB drive, or downloaded folder. Every slice stays strictly in local browser memory—nothing is ever uploaded to a server or sent to an LLM/AI—and closing the tab wipes everything.</p>
           <div class="open-actions">
@@ -60,6 +61,7 @@
             </button>
             <input id="folderInput" type="file" webkitdirectory multiple hidden>
           </div>
+          <progress id="openProgress" class="open-progress" max="1" value="0" hidden aria-label="Reading study files"></progress>
           <p id="openStatus" class="open-status" role="status" aria-live="polite"></p>
           <p class="hero-reassurance">Works with clinic CDs, USB sticks &amp; downloaded folders · Subfolders auto-detected</p>
         </div>
@@ -110,7 +112,6 @@
 
       <section id="how-it-works" class="landing-section" aria-labelledby="howTitle">
         <div class="section-heading">
-          <div class="eyebrow">ONBOARDING</div>
           <h2 id="howTitle">How it works</h2>
         </div>
         <ol class="steps-grid">
@@ -134,7 +135,6 @@
 
       <section id="features" class="landing-section" aria-labelledby="featuresTitle">
         <div class="section-heading">
-          <div class="eyebrow">CAPABILITIES</div>
           <h2 id="featuresTitle">What you can do</h2>
         </div>
         <div class="features-grid">
@@ -154,7 +154,7 @@
           <article class="feature-card feature-card-experimental">
             <div class="feature-card-top">
               <span class="feature-tag feature-tag-amber">Experimental · Breast DCE-MRI</span>
-              <h3>Quantitative Review Workspace</h3>
+              <h3>Analysis workspace</h3>
             </div>
             <p>Synchronize dynamic contrast phases with diffusion and T2 anatomy directly in your browser using WebAssembly.</p>
             <ul class="feature-list">
@@ -168,7 +168,6 @@
 
       <section id="formats" class="landing-section formats-section" aria-labelledby="formatsTitle">
         <div class="section-heading">
-          <div class="eyebrow">SPECIFICATIONS</div>
           <h2 id="formatsTitle">Supported formats &amp; protocol details</h2>
         </div>
 
@@ -189,7 +188,7 @@
                 </ul>
               </div>
               <div>
-                <h3>Quantitative review (experimental breast DCE-MRI)</h3>
+                <h3>Analysis (experimental breast DCE-MRI)</h3>
                 <ul>
                   <li><strong>Dynamic T1 phases:</strong> three or more original (<code>ImageType</code> includes <code>ORIGINAL</code>) dynamic T1 acquisitions sharing a series description containing <code>dynaviews</code> (excluding <code>test</code>) on matching slice grids.</li>
                   <li><strong>Diffusion map:</strong> an ADC series whose description ends in <code>_adc</code>.</li>
