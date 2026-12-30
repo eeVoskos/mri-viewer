@@ -7,6 +7,8 @@
   "compatibility_date": "2026-11-01",
   // app/vendor is generated (gitignored); copy it before every deploy, including Cloudflare's Git builds.
   "build": { "command": "node scripts/vendor.mjs" },
+  // Required by `wrangler preview`, which Cloudflare runs for every PR.
+  "previews": {},
   "assets": {
     "directory": "./app",
     "binding": "ASSETS",
