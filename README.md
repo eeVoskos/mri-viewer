@@ -102,6 +102,7 @@ app/                 the whole static site
   _headers           security headers for Cloudflare
 electron/main.js     offline desktop shell
 scripts/vendor.mjs   copies library browser builds into app/vendor
+publishing/          launch copy, images and demo videos (synthetic data; never deployed)
 test/                node --test suites (geometry, measurements, candidates, navigation)
 ```
 
